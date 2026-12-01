@@ -639,7 +639,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 /* Labor (nur Anzeige) */
 function labPauseTxt(B){if(!B||!B.enabled)return 'keine Zeitpause';const a=String(B.start_h).replace(/\.0$/,''),b=String(B.end_h).replace(/\.0$/,'');return B.start_h===12&&B.end_h===24?'Käufe nur 0–12 Uhr':`Pause ${a}–${b} Uhr`;}
 function labChips(L){const c=[];const B=L.buy_pause||{};
-if(B.enabled)c.push(B.active?`<span class="chip warn">⏸ Zeitpause aktiv (${labPauseTxt(B)})</span>`:`<span class="chip">🕐 ${labPauseTxt(B)} · gerade kaufbereit</span>`);else c.push('<span class="chip">🕐 keine Zeitpause</span>');
+if(B.enabled)c.push(B.active?`<span class="chip warn">⏸ Zeitpause aktiv (${labPauseTxt(B)})</span>`:`<span class="chip">🕐 ${labPauseTxt(B)} · Zeitfenster offen</span>`);else c.push('<span class="chip">🕐 keine Zeitpause</span>');
 if(L.cooldown&&L.cooldown.active)c.push(`<span class="chip warn">⏸ Kaufpause nach Stop-Serie${L.cooldown.until?' bis '+t(L.cooldown.until):''}</span>`);
 if(L.account_stop)c.push('<span class="chip bad">⛔ Konto-Stop</span>');
 const R=L.rug_brake;if(R){const on=R.active;c.push(`<span class="chip ${on?'warn':''}">🛞 Rug-Bremse ${on?'AN – kauft nicht':'AUS'} · Rate ${R.rate_pct!=null?Math.round(R.rate_pct)+' %':'–'} (${R.rugs!=null?R.rugs:'–'} von ${R.n!=null?R.n:'–'} letzten Ausstiegen)</span>`);}
