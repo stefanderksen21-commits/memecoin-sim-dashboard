@@ -234,6 +234,7 @@ th{color:var(--t2);font-weight:650;font-size:11px}
 .fn-rs .it span:last-child{font-variant-numeric:tabular-nums;flex:none}
 .fn-rc{margin-top:8px;font-size:12px;border-top:1px solid var(--line);padding-top:6px}
 .fn .small{font-size:11px}
+.labcard{background:var(--card2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;margin:0 0 8px}.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.chip{font-size:11.5px;color:var(--t2);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 8px}.chip.warn{color:#ffe7a8;background:var(--adim);border-color:rgba(245,197,66,.5)}.chip.bad{color:#ffb4b4;background:var(--rdim)}
 </style>
 </head>
 <body><div class="wrap">
@@ -252,6 +253,7 @@ th{color:var(--t2);font-weight:650;font-size:11px}
   <button type="button" class="ov-row" id="ov-sn" data-sec="snipercard"></button>
   <button type="button" class="ov-row" id="ov-sb" data-sec="snipercardb"></button>
   <button type="button" class="ov-row" id="ov-cp" data-sec="copycard"></button>
+  <button type="button" class="ov-row" id="ov-lab" data-sec="sec-lab"></button>
 </div>
 <p class="hint">Tippe auf eine Zeile für die Details.</p>
 
@@ -261,6 +263,7 @@ th{color:var(--t2);font-weight:650;font-size:11px}
 <div class="card"><div class="hero"><div><div class="lbl">Guthaben</div><div class="bal" id="bal">–</div></div><div class="r"><div id="pnl" class="up"></div><div class="small" id="kpinet"></div></div></div><svg id="chart" viewBox="0 0 500 120" preserveAspectRatio="none"></svg></div>
 <div class="kpis" id="kpis"><div class="kpi"><div class="lbl">Offen</div><b id="kpos">–</b><div class="small" id="kposv"></div></div><div class="kpi"><div class="lbl">Trades</div><b id="ktr">–</b><div class="small" id="ktrv"></div></div><div class="kpi"><div class="lbl">Konto-Stop</div><b id="kstop">–</b><div class="small" id="kstopv"></div></div><div class="kpi" id="kpi-evo-wrap" style="display:none"><div class="lbl">Evolution</div><b id="kevo">–</b><div class="small" id="kevov"></div></div></div>
 <div class="tabs"><div class="tab on" data-t="pos">Positionen</div><div class="tab" data-t="watch">Watchlist</div><div class="tab" data-t="trades">Trades</div><div class="tab" data-t="bots">Bots</div></div>
+<div class="small" id="mainrules" style="margin:0 0 8px;line-height:1.5"></div>
 <div class="card" id="list"></div>
 <details class="sub" data-k="agents"><summary>Agenten</summary><div class="bots" id="bots"></div></details>
 <details class="sub" data-k="ziel"><summary>Ziel &amp; Regeln <span class="small" id="sumziel"></span></summary><div class="in"><div class="row"><div><div class="lbl">Nacht-Ziel <span id="mult"></span></div><b id="goal" style="font-size:13px"></b></div><span class="small">Nur Ansicht</span></div><div class="bar"><i id="prog"></i></div><div class="small" id="acline" style="margin-top:6px"></div><div class="small" id="rules" style="margin-top:6px;line-height:1.5"></div><div class="small" id="xline" style="margin-top:6px"></div><div class="small" id="scoutnote" style="margin-top:6px"></div></div></details>
@@ -306,6 +309,9 @@ th{color:var(--t2);font-weight:650;font-size:11px}
 <details class="sub" data-k="cprules"><summary>Regeln des Copy-Traders</summary><div class="small" id="cprules" style="line-height:1.5"></div></details>
 <div class="small" style="margin-top:6px">Eigener Bot mit eigenem Konto, nur Spielgeld. Beobachtet öffentliche Solana-Wallets (nur Lesen von On-Chain-Daten) und macht deren Käufe/Verkäufe mit Verzögerung und schlechteren Preisen nach. Die Wallets wurden automatisch gefunden (kein Gewinnversprechen) – wer verliert, wird pausiert.</div></div></details>
 
+<details class="sec" data-k="bot-lab" id="sec-lab" style="display:none"><summary><span class="sec-name">Labor (Sniper-Tests)</span><span class="small" id="sumlab"></span></summary><div class="in">
+<div class="small" style="margin-bottom:8px;line-height:1.5">Fünf Test-Sniper mit je $200 Spielgeld, gestartet am 01.12. Sie testen jeweils eine einzelne Regeländerung gegenüber Sniper A. Alles Simulation, kein echtes Geld. Die Labor-Konten zählen nicht in die Gesamtsumme oben.</div>
+<div id="labcards"></div></div></details>
 <details class="sec" data-k="bot-evo" id="sec-evo"><summary><span class="sec-name">Evolution</span><span class="small" id="sumevo"></span></summary><div class="in"><div class="card" id="evocard" style="display:none"><div id="evosum"></div><div class="small" id="evobest" style="margin-top:4px"></div>
 <div id="labnow" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><div class="lbl">Gerade gekauft / offen im Labor</div><div id="labopen"></div><div class="lbl" style="margin-top:10px">Letzte Labor-Käufe</div><div id="labbuys"></div></div>
 <div id="lab" style="display:none;margin-top:6px"><div class="small" id="labhead"></div><div class="scroll" id="labrows" style="margin-top:4px"></div><div class="small" id="labki" style="margin-top:6px"></div><div class="small" id="labnote" style="margin-top:6px"></div></div>
@@ -584,7 +590,7 @@ const main={equity:S.equity??S.cash,start:S.start_balance,pnl_pct:S.pnl_pct,paus
 const ps=Object.values(S.positions||{});
 ovRow('ov-main','Haupt-Bot','sec-main',main.equity,S.pnl_pct,ps.length,ampelOf(main));
 const E=S.evo,eStart=evoStart(E),eBal=E&&E.total_equity,ePct=(E&&eStart)?((eBal/eStart)-1)*100:null;
-ovRow('ov-evo','Evolution','sec-evo',eBal,ePct,E?evoOpen(E):null,ampelOf(E||null));
+ovRow('ov-evo',E&&E.paused?'Evolution (alt, pausiert)':'Evolution','sec-evo',eBal,ePct,E?evoOpen(E):null,ampelOf(E||null));
 const sn=S.sniper,sb=S.sniper_b,cp=S.copytrader;
 ovRow('ov-sn','Sniper A','snipercard',sn&&sn.balance,sn&&sn.pnl_pct,sn&&(sn.open||[]).length,ampelOf(sn));
 ovRow('ov-sb','Sniper B','snipercardb',sb&&sb.balance,sb&&sb.pnl_pct,sb&&(sb.open||[]).length,ampelOf(sb));
@@ -629,5 +635,30 @@ el.innerHTML=h;}
 function renderFunnels(){if(!S)return;renderFunnel('snfunnel',S.sniper&&S.sniper.funnel);renderFunnel('sbfunnel',S.sniper_b&&S.sniper_b.funnel)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fn]');if(!b)return;e.preventDefault();e.stopPropagation();FNW[b.dataset.fn]=b.dataset.w;renderFunnels()});
 {const _r2=render;render=function(){_r2();try{renderFunnels()}catch(e){console.error(e)}}}
+
+/* Labor (nur Anzeige) */
+function labPauseTxt(B){if(!B||!B.enabled)return 'keine Zeitpause';const a=String(B.start_h).replace(/\.0$/,''),b=String(B.end_h).replace(/\.0$/,'');return B.start_h===12&&B.end_h===24?'Käufe nur 0–12 Uhr':`Pause ${a}–${b} Uhr`;}
+function labChips(L){const c=[];const B=L.buy_pause||{};
+if(B.enabled)c.push(B.active?`<span class="chip warn">⏸ Zeitpause aktiv (${labPauseTxt(B)})</span>`:`<span class="chip">🕐 ${labPauseTxt(B)} · gerade kaufbereit</span>`);else c.push('<span class="chip">🕐 keine Zeitpause</span>');
+if(L.cooldown&&L.cooldown.active)c.push(`<span class="chip warn">⏸ Kaufpause nach Stop-Serie${L.cooldown.until?' bis '+t(L.cooldown.until):''}</span>`);
+if(L.account_stop)c.push('<span class="chip bad">⛔ Konto-Stop</span>');
+const R=L.rug_brake;if(R){const on=R.active;c.push(`<span class="chip ${on?'warn':''}">🛞 Rug-Bremse ${on?'AN – kauft nicht':'AUS'} · Rate ${R.rate_pct!=null?Math.round(R.rate_pct)+' %':'–'} (${R.rugs!=null?R.rugs:'–'} von ${R.n!=null?R.n:'–'} letzten Ausstiegen)</span>`);}
+return c.join('');}
+function renderLabs(){const sec=$('sec-lab');if(!sec)return;const Ls=(S&&S.labs)||[];if(!Ls.length){sec.style.display='none';return}sec.style.display='block';
+const tot=Ls.reduce((a,L)=>a+(L.pnl_usd||0),0);if($('sumlab'))$('sumlab').textContent=`${Ls.length} Tests · ${usd(tot)} gesamt`;
+$('labcards').innerHTML=Ls.map(L=>{const up=(L.pnl_usd||0)>=0,col=up?'var(--g)':'var(--r)';
+const tr=(L.trades||[]).map(x=>`<span style="white-space:nowrap">${esc(x.symbol||'?')} <b style="color:${(x.pnl_usd||0)>=0?'var(--g)':'var(--r)'}">${usd(x.pnl_usd||0)}</b>${x.rug?' ☠️':''}</span>`).join(' · ');
+return `<div class="labcard"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>${esc(L.label)}</b><span class="small">seit ${new Date(L.started_at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})}</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin:4px 0"><span style="font-size:22px;font-weight:730;font-variant-numeric:tabular-nums">${usd(L.balance)}</span><span style="color:${col};font-weight:650;font-variant-numeric:tabular-nums">${L.pnl_usd>=0?'+':''}${usd(L.pnl_usd||0)} · ${pctDE(L.pnl_pct||0)}</span></div>
+<div class="small">Start ${usd(L.start_balance||200)} · ${L.closed} Trades${L.win_rate!=null?' · '+L.win_rate+' % im Plus':''} · ${L.rugs} Rugs · ${L.open_n} offen · Einsatz ${usd(L.stake_usd||10)} · Stop-Loss ${String(L.stop_loss_pct).replace('-','−')} %</div>
+<div class="chips">${labChips(L)}</div>${tr?`<div class="small" style="margin-top:6px">Letzte: ${tr}</div>`:''}</div>`}).join('');}
+function renderMainRules(){const el=$('mainrules');if(!el||!S)return;const R=S.rules||{},B=S.buy_pause;const bits=[];
+if(R.max_position_usd!=null)bits.push(`Einsatz pro Trade <b>${usd(R.max_position_usd)}</b> (vorher $40, seit 01.12.)`);
+if(B&&B.enabled)bits.push(`Kaufpause <b>${B.start_h}–${B.end_h} Uhr</b> – ${B.active?'<b style="color:var(--a)">jetzt aktiv</b>':'jetzt nicht aktiv'} (Verkäufe und Stop-Loss laufen weiter)`);
+el.innerHTML=bits.join('<br>');}
+{const _r3=render;render=function(){_r3();try{renderLabs()}catch(e){console.error(e)}try{renderMainRules()}catch(e){console.error(e)}try{renderLabOv()}catch(e){console.error(e)}}}
+function renderLabOv(){const Ls=(S&&S.labs)||[];const row=$('ov-lab');if(!row)return;if(!Ls.length){row.style.display='none';return}row.style.display='';
+const bal=Ls.reduce((a,L)=>a+(L.balance||0),0),st=Ls.reduce((a,L)=>a+(L.start_balance||200),0),op=Ls.reduce((a,L)=>a+(L.open_n||0),0);
+ovRow('ov-lab','Labor (5 Tests)','sec-lab',bal,st?((bal/st)-1)*100:null,op,{cls:Ls.some(L=>L.account_stop)?'stop':'ok',label:'Läuft'});}
 load();setInterval(load,30000);setInterval(render,15000);
 </script></body></html>
