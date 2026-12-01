@@ -1,0 +1,633 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0d12"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d12'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23f5c542'/%3E%3C/svg%3E"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Memecoin-Simulation (Spielgeld)</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<style>
+:root{
+  --bg:#0b0d12;
+  --card:#161a22;
+  --card2:#1c212b;
+  --line:#2a3140;
+  --t:#f2f4f7;
+  --t2:#9aa3af;
+  --g:#3ee08a;
+  --r:#ff5d5d;
+  --a:#f5c542;
+  --gdim:rgba(62,224,138,.14);
+  --rdim:rgba(255,93,93,.14);
+  --adim:rgba(245,197,66,.14);
+  --header:#0b0d12;
+  --radius:16px;
+  --radius-sm:12px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--t);
+  font:15px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+a{color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 40px}
+.top{
+  position:sticky;top:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  margin:0 -16px 14px;
+  padding:max(12px,env(safe-area-inset-top)) 16px 12px;
+  background:var(--header);
+  border-bottom:1px solid var(--line);
+}
+.top h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.02em}
+.sim{
+  display:inline-block;font-size:9px;font-weight:800;letter-spacing:.08em;
+  background:var(--a);color:#111;border-radius:6px;padding:2px 6px;
+  vertical-align:middle;margin-left:7px;
+}
+#upd{font-variant-numeric:tabular-nums;color:var(--t2);font-size:12px;white-space:nowrap}
+.lbl{color:var(--t2);font-size:12px;font-weight:600}
+.small{font-size:12.5px;color:var(--t2)}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.up{color:var(--g)}
+.down{color:var(--r)}
+/* Overview list */
+.overview{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:4px 6px 6px;
+  margin:0 0 18px;
+}
+.ov-total,.ov-row{
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:end;
+  gap:2px 12px;
+  padding:14px 12px;
+  width:100%;
+}
+.ov-total{border-bottom:1px solid var(--line);margin:0 6px 4px;padding:16px 10px 16px}
+.ov-name{font-size:13px;font-weight:650;color:var(--t2);grid-column:1;align-self:start}
+.ov-total .ov-name{font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.ov-total .ov-bal{font-size:30px;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.05;color:var(--t);grid-column:1}
+.ov-total .ov-pct{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;align-self:end;grid-column:2;grid-row:2}
+.ov-row{
+  appearance:none;-webkit-appearance:none;
+  background:transparent;border:0;border-radius:12px;
+  color:inherit;text-align:left;cursor:pointer;
+  font:inherit;padding:14px 12px;
+  -webkit-tap-highlight-color:transparent;
+}
+.ov-row + .ov-row{margin-top:0}
+.ov-row:active{background:var(--card2)}
+.ov-row .ov-name{
+  font-size:15px;font-weight:650;color:var(--t);
+  display:flex;align-items:center;gap:8px;
+}
+.ov-open{font-size:12.5px;color:var(--t2);font-weight:500;align-self:center}
+.ov-row .ov-bal{font-size:22px;font-weight:730;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1;grid-column:1}
+.ov-row .ov-pct{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;grid-column:2;grid-row:2}
+.ampel{
+  display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;
+  background:var(--t2);
+}
+.ampel.ok{background:var(--g);box-shadow:0 0 0 3px var(--gdim)}
+.ampel.pause{background:var(--a);box-shadow:0 0 0 3px var(--adim)}
+.ampel.stop{background:var(--r);box-shadow:0 0 0 3px var(--rdim)}
+.hint{font-size:12px;color:var(--t2);text-align:center;margin:-8px 0 18px}
+/* Alerts */
+.alerts{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.alerts:empty{display:none;margin:0}
+.alert{
+  border-radius:14px;padding:12px 14px;font-weight:700;font-size:14px;line-height:1.4;
+}
+.alert small{display:block;font-weight:500;margin-top:3px;opacity:.9}
+.alert.stop,.stopban{background:var(--rdim);border:1px solid rgba(255,93,93,.45);color:#ffd6d6}
+.alert.pause{background:var(--adim);border:1px solid rgba(245,197,66,.5);color:#ffe7a8}
+.alert.wave{background:var(--rdim);border:1px solid rgba(255,93,93,.45);color:#ffd6d6}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:16px;
+  margin:10px 0;
+  overflow:hidden;
+  scroll-margin-top:62px;
+}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.bal{font-size:34px;font-weight:750;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#pnl{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+#chart{width:100%;height:64px;display:block;margin-top:12px}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0 4px}
+.kpi{background:var(--card2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 10px;min-width:0}
+.kpi .lbl{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi b{display:block;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.kpi .small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.bot{
+  min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:999px;
+  padding:8px 10px;text-align:center;font-size:12.5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.bot b{font-size:12.5px;font-weight:650}
+.bot span{font-size:12px;color:var(--t2);margin-left:3px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;background:var(--t2);vertical-align:middle}
+.dot.active,.dot.scanning,.dot.analyzing{background:var(--g)}
+.dot.paused,.dot.waiting{background:var(--a)}
+.dot.stopped{background:var(--r)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{background:#2a2f37;color:var(--t);border:0;border-radius:10px;padding:8px 12px;font-weight:650;font-size:13px}
+.bar{height:6px;background:#242830;border-radius:6px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--g)}
+.tabs{display:flex;gap:4px;margin-top:12px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:4px}
+.tab{
+  flex:1;text-align:center;padding:9px 2px;border-radius:10px;color:var(--t2);
+  font-size:13px;font-weight:650;cursor:pointer;min-height:40px;
+  -webkit-tap-highlight-color:transparent;
+}
+.tab.on{color:var(--t);background:#2a3140}
+#list{max-height:62vh;overflow:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
+.item{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);min-width:0}
+.item:last-child{border:0}
+.item b{font-size:15px}
+.logo{
+  width:30px;height:30px;border-radius:50%;background:#2a2f37;flex:none;object-fit:cover;
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;
+}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.ev{font-size:13.5px;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.ev:last-child{border:0}
+svg{width:100%;display:block}
+.stopban{
+  display:none;background:var(--rdim);border:1px solid rgba(255,93,93,.45);color:#ffd6d6;
+  border-radius:14px;padding:10px 12px;margin:8px 0;font-weight:700;font-size:14px;
+}
+.stopban small{display:block;font-weight:400;color:#ffb3b3;margin-top:3px}
+.stopban.pause{background:var(--adim);border-color:rgba(245,197,66,.5);color:#ffe7a8}
+.stopban.pause small{color:#f5d98a}
+.warn{border-color:#f5c542!important;color:#f5c542!important;font-size:13px}
+.note{font-size:12px;color:var(--t2);text-align:center;margin:20px 0 8px;line-height:1.5}
+details.sec{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  margin:0 0 12px;overflow:hidden;scroll-margin-top:62px;
+}
+details.sec>summary{
+  list-style:none;cursor:pointer;padding:14px 16px;
+  display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;
+  align-items:center;column-gap:10px;row-gap:2px;
+  font-weight:650;font-size:16px;min-height:56px;
+  -webkit-tap-highlight-color:transparent;
+}
+details.sec>summary .sec-name{grid-column:1;grid-row:1;white-space:nowrap}
+details.sec>summary::-webkit-details-marker,
+details.sub>summary::-webkit-details-marker,
+#cobots summary::-webkit-details-marker{display:none}
+details.sec>summary:after{content:'▸';color:var(--t2);font-size:14px;flex:none;grid-column:2;grid-row:1/span 2}
+details.sec[open]>summary:after{content:'▾'}
+details.sec>summary .small{
+  font-weight:400;margin-left:0;text-align:left;min-width:0;grid-column:1;grid-row:2;
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;line-height:1.35;
+}
+details.sec>.in{padding:0 16px 18px}
+details.sec>.in>.card,details.sec .card.flat{border:0;padding:0;margin:0;background:none}
+details.sub{border-top:1px solid var(--line);margin-top:12px}
+details.sub>summary{
+  list-style:none;cursor:pointer;padding:12px 0 6px;font-size:14px;color:var(--t2);
+  font-weight:650;min-height:40px;
+}
+details.sub>summary:before{content:'▸ '}
+details.sub[open]>summary:before{content:'▾ '}
+.scroll{max-height:55vh;overflow:auto;-webkit-overflow-scrolling:touch}
+#livecharts iframe,#livecharts div[style*="height:400px"]{height:300px!important}
+#evoailist{max-height:40vh;overflow-y:auto}
+#cvmainsvg svg,#cvevosvg svg{max-height:300px}
+#snwave,#sbwave{
+  background:var(--card2);border:1px solid var(--line);border-radius:12px;
+  padding:10px 12px;line-height:1.45;margin:0 0 10px;
+}
+#snwave.wave-on,#sbwave.wave-on{background:var(--rdim);border-color:rgba(255,93,93,.45)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--t2);font-weight:650;font-size:11px}
+.tbl-wrap,#list,#sntrades,#sbtrades,#cptrades,#cpwallets,#events,.scroll{
+  overflow-x:auto;-webkit-overflow-scrolling:touch;
+}
+@media (min-width:900px){
+  .wrap{max-width:640px;padding:0 20px 48px}
+  .top{margin:0 -20px 16px;padding-left:20px;padding-right:20px}
+}
+.fn{margin:4px 0 10px;background:var(--card2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px}
+.fn-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.fn-h .lbl{font-weight:600}
+.fn-tg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.fn-tg button{background:none;border:0;color:var(--t2);font:inherit;font-size:12px;padding:4px 10px;min-height:28px}
+.fn-tg button.on{background:var(--line);color:inherit;font-weight:600}
+.fn-row{display:grid;grid-template-columns:86px 1fr 62px;align-items:center;gap:6px;margin:5px 0;font-size:12.5px}
+.fn-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fn-row .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.fn-bar{height:12px;border-radius:6px;background:rgba(255,255,255,.05);overflow:hidden}
+.fn-bar i{display:block;height:100%;border-radius:6px;min-width:3px}
+.fn-out{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin:2px 0 4px 92px}
+.fn-rs{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.fn-rs .it{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0}
+.fn-rs .it span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fn-rs .it span:last-child{font-variant-numeric:tabular-nums;flex:none}
+.fn-rc{margin-top:8px;font-size:12px;border-top:1px solid var(--line);padding-top:6px}
+.fn .small{font-size:11px}
+</style>
+</head>
+<body><div class="wrap">
+<div class="top"><h1>Memecoin-Sim<span class="sim">SPIELGELD</span></h1><div class="small" id="upd"></div></div>
+<div class="card small warn" id="stale" style="display:none"></div>
+<div class="stopban" id="acstop"></div>
+<div class="alerts" id="alerts"></div>
+<div class="overview" id="overview" role="region" aria-label="Übersicht aller Bots">
+  <div class="ov-total" id="ov-total">
+    <div class="ov-name">Gesamt</div>
+    <div class="ov-bal" id="ov-total-bal">–</div>
+    <div class="ov-pct" id="ov-total-pct"></div>
+  </div>
+  <button type="button" class="ov-row" id="ov-main" data-sec="sec-main"></button>
+  <button type="button" class="ov-row" id="ov-evo" data-sec="sec-evo"></button>
+  <button type="button" class="ov-row" id="ov-sn" data-sec="snipercard"></button>
+  <button type="button" class="ov-row" id="ov-sb" data-sec="snipercardb"></button>
+  <button type="button" class="ov-row" id="ov-cp" data-sec="copycard"></button>
+</div>
+<p class="hint">Tippe auf eine Zeile für die Details.</p>
+
+<details class="sec" data-k="bot-main" id="sec-main">
+<summary><span class="sec-name">Haupt-Bot</span><span class="small" id="summain"></span></summary>
+<div class="in">
+<div class="card"><div class="hero"><div><div class="lbl">Guthaben</div><div class="bal" id="bal">–</div></div><div class="r"><div id="pnl" class="up"></div><div class="small" id="kpinet"></div></div></div><svg id="chart" viewBox="0 0 500 120" preserveAspectRatio="none"></svg></div>
+<div class="kpis" id="kpis"><div class="kpi"><div class="lbl">Offen</div><b id="kpos">–</b><div class="small" id="kposv"></div></div><div class="kpi"><div class="lbl">Trades</div><b id="ktr">–</b><div class="small" id="ktrv"></div></div><div class="kpi"><div class="lbl">Konto-Stop</div><b id="kstop">–</b><div class="small" id="kstopv"></div></div><div class="kpi" id="kpi-evo-wrap" style="display:none"><div class="lbl">Evolution</div><b id="kevo">–</b><div class="small" id="kevov"></div></div></div>
+<div class="tabs"><div class="tab on" data-t="pos">Positionen</div><div class="tab" data-t="watch">Watchlist</div><div class="tab" data-t="trades">Trades</div><div class="tab" data-t="bots">Bots</div></div>
+<div class="card" id="list"></div>
+<details class="sub" data-k="agents"><summary>Agenten</summary><div class="bots" id="bots"></div></details>
+<details class="sub" data-k="ziel"><summary>Ziel &amp; Regeln <span class="small" id="sumziel"></span></summary><div class="in"><div class="row"><div><div class="lbl">Nacht-Ziel <span id="mult"></span></div><b id="goal" style="font-size:13px"></b></div><span class="small">Nur Ansicht</span></div><div class="bar"><i id="prog"></i></div><div class="small" id="acline" style="margin-top:6px"></div><div class="small" id="rules" style="margin-top:6px;line-height:1.5"></div><div class="small" id="xline" style="margin-top:6px"></div><div class="small" id="scoutnote" style="margin-top:6px"></div></div></details>
+<details class="sub" data-k="cvmain"><summary>Kontoverlauf</summary><div class="in"><div class="card" id="cvmain" style="display:none"><div id="cvmainhead"></div><div id="cvmainread" style="min-height:20px;margin:2px 0;font-size:12.5px;color:var(--t2)"></div><div id="cvmainsvg"></div><div class="small" id="cvmainnote"></div></div></div></details>
+<details class="sub" data-k="events"><summary>Meldungen <span class="small" id="sumev"></span></summary><div class="in scroll"><div id="events"></div></div></details>
+<details class="sub" id="livecard" data-k="live"><summary>Live-Charts <span class="small">offene Coins</span></summary><div class="in"><div class="small">Echte Live-Kurse aller Coins, die gerade offen gehalten werden (Haupt-Bot + Evolution).</div><div id="livecharts" style="margin-top:4px"></div></div></details>
+</div>
+</details>
+
+<details class="sec" data-k="bot-sn" id="snipercard" style="display:none"><summary><span class="sec-name">Sniper A</span><span class="small" id="sumsn"></span></summary><div class="in">
+<div class="stopban" id="snban"></div><div class="small" id="snwave" style="display:none;margin:0 0 6px"></div><div class="small warn card" id="snstale" style="display:none;margin:0 0 6px"></div>
+<div class="row"><div><div class="lbl">Guthaben (netto) · Start <span id="snstart"></span></div><div style="font-size:26px;font-weight:750;line-height:1.15" id="snbal">–</div></div><div class="r"><div id="snpnl" style="font-weight:600"></div><div class="small" id="snpnl2"></div></div></div>
+<div class="bar"><i id="snbar" style="width:0"></i></div><div class="small" id="snbarnote" style="margin-top:3px"></div>
+<div class="kpis" style="margin:8px 0"><div class="kpi"><div class="lbl">Offen</div><b id="snk1">–</b><div class="small" id="snk1v"></div></div><div class="kpi"><div class="lbl">Trades</div><b id="snk2">–</b><div class="small" id="snk2v"></div></div><div class="kpi"><div class="lbl">☠️ Rugs</div><b id="snk3">–</b><div class="small" id="snk3v"></div></div><div class="kpi"><div class="lbl">Geprüft</div><b id="snk4">–</b><div class="small" id="snk4v"></div></div></div>
+<div class="fn" id="snfunnel" style="display:none"></div>
+<div class="lbl">Offene Positionen</div><div id="snopen"></div>
+<div class="lbl" style="margin-top:10px">Letzte Trades</div><div id="sntrades" class="scroll" style="max-height:40vh"></div>
+<details class="sub" data-k="snrej"><summary>Aussortiert nach Grund</summary><div id="snrej"></div></details>
+<details class="sub" data-k="snrules"><summary>Regeln des Snipers</summary><div class="small" id="snrules" style="line-height:1.5"></div></details>
+<div class="small" style="margin-top:6px">Sniper A zum Vergleich: gleiche Basisregeln wie Sniper B (inkl. Pump.fun-Ausnahme), zusätzlich Liquidität mindestens $20k und Top-10-Holder unter 20 %. Seit 24.11. bei beiden Snipern: mindestens 300 Käufe in der letzten Stunde und Kaufpause nach Stop-Serie. Eigenes Konto, nur Spielgeld. Kauft brandneue Pools (1–30 Min alt) nach Rug-Check, mit absichtlich schlechten Preisen (Slippage) – Rugs sind hier normal.</div></div></details>
+
+<details class="sec" data-k="bot-sb" id="snipercardb" style="display:none"><summary><span class="sec-name">Sniper B</span><span class="small" id="sumsb"></span></summary><div class="in">
+<div class="stopban" id="sbban"></div><div class="small" id="sbwave" style="display:none;margin:0 0 6px"></div><div class="small warn card" id="sbstale" style="display:none;margin:0 0 6px"></div>
+<div class="row"><div><div class="lbl">Guthaben (netto) · Start <span id="sbstart"></span></div><div style="font-size:26px;font-weight:750;line-height:1.15" id="sbbal">–</div></div><div class="r"><div id="sbpnl" style="font-weight:600"></div><div class="small" id="sbpnl2"></div></div></div>
+<div class="bar"><i id="sbbar" style="width:0"></i></div><div class="small" id="sbbarnote" style="margin-top:3px"></div>
+<div class="kpis" style="margin:8px 0"><div class="kpi"><div class="lbl">Offen</div><b id="sbk1">–</b><div class="small" id="sbk1v"></div></div><div class="kpi"><div class="lbl">Trades</div><b id="sbk2">–</b><div class="small" id="sbk2v"></div></div><div class="kpi"><div class="lbl">☠️ Rugs</div><b id="sbk3">–</b><div class="small" id="sbk3v"></div></div><div class="kpi"><div class="lbl">Geprüft</div><b id="sbk4">–</b><div class="small" id="sbk4v"></div></div></div>
+<div class="fn" id="sbfunnel" style="display:none"></div>
+<div class="lbl">Offene Positionen</div><div id="sbopen"></div>
+<div class="lbl" style="margin-top:10px">Letzte Trades</div><div id="sbtrades" class="scroll" style="max-height:40vh"></div>
+<details class="sub" data-k="sbrej"><summary>Aussortiert nach Grund</summary><div id="sbrej"></div></details>
+<details class="sub" data-k="sbrules"><summary>Regeln von Sniper B</summary><div class="small" id="sbrules" style="line-height:1.5"></div></details>
+<div class="small" style="margin-top:6px">Sniper B zum Vergleich: Basisregeln (inkl. Pump.fun-Ausnahme, ohne die engeren Filter von A); seit 24.11. wie A zusätzlich mindestens 300 Käufe in der letzten Stunde und Kaufpause nach Stop-Serie. Eigenes Konto, nur Spielgeld. Kauft brandneue Pools (1–30 Min alt) nach Rug-Check, mit absichtlich schlechten Preisen (Slippage) – Rugs sind hier normal.</div></div></details>
+
+<details class="sec" data-k="bot-cp" id="copycard" style="display:none"><summary><span class="sec-name">Copy-Trader</span><span class="small" id="sumcp"></span></summary><div class="in">
+<div class="stopban" id="cpban"></div><div class="small warn card" id="cpstale" style="display:none;margin:0 0 6px"></div>
+<div class="row"><div><div class="lbl">Guthaben (netto) · Start <span id="cpstart"></span></div><div style="font-size:26px;font-weight:750;line-height:1.15" id="cpbal">–</div></div><div class="r"><div id="cppnl" style="font-weight:600"></div><div class="small" id="cppnl2"></div></div></div>
+<div class="bar"><i id="cpbar" style="width:0"></i></div><div class="small" id="cpbarnote" style="margin-top:3px"></div>
+<div class="kpis" style="margin:8px 0"><div class="kpi"><div class="lbl">Offen</div><b id="cpk1">–</b><div class="small" id="cpk1v"></div></div><div class="kpi"><div class="lbl">Trades</div><b id="cpk2">–</b><div class="small" id="cpk2v"></div></div><div class="kpi"><div class="lbl">Wallets</div><b id="cpk3">–</b><div class="small" id="cpk3v"></div></div><div class="kpi"><div class="lbl">Signale</div><b id="cpk4">–</b><div class="small" id="cpk4v"></div></div></div>
+<div class="lbl">Offene Positionen</div><div id="cpopen"></div>
+<div class="lbl" style="margin-top:10px">Letzte Trades</div><div id="cptrades" class="scroll" style="max-height:40vh"></div>
+<div class="lbl" style="margin-top:10px">🏆 Wallet-Rangliste <span class="small">(Tipp auf die Adresse = Solscan)</span></div><div id="cpwallets" class="scroll" style="max-height:50vh"></div>
+<details class="sub" data-k="cprej"><summary>Aussortierte Signale</summary><div id="cprej"></div></details>
+<details class="sub" data-k="cprules"><summary>Regeln des Copy-Traders</summary><div class="small" id="cprules" style="line-height:1.5"></div></details>
+<div class="small" style="margin-top:6px">Eigener Bot mit eigenem Konto, nur Spielgeld. Beobachtet öffentliche Solana-Wallets (nur Lesen von On-Chain-Daten) und macht deren Käufe/Verkäufe mit Verzögerung und schlechteren Preisen nach. Die Wallets wurden automatisch gefunden (kein Gewinnversprechen) – wer verliert, wird pausiert.</div></div></details>
+
+<details class="sec" data-k="bot-evo" id="sec-evo"><summary><span class="sec-name">Evolution</span><span class="small" id="sumevo"></span></summary><div class="in"><div class="card" id="evocard" style="display:none"><div id="evosum"></div><div class="small" id="evobest" style="margin-top:4px"></div>
+<div id="labnow" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><div class="lbl">Gerade gekauft / offen im Labor</div><div id="labopen"></div><div class="lbl" style="margin-top:10px">Letzte Labor-Käufe</div><div id="labbuys"></div></div>
+<div id="lab" style="display:none;margin-top:6px"><div class="small" id="labhead"></div><div class="scroll" id="labrows" style="margin-top:4px"></div><div class="small" id="labki" style="margin-top:6px"></div><div class="small" id="labnote" style="margin-top:6px"></div></div>
+<details class="sub" data-k="evobots"><summary>Alle Bots &amp; ihre Regeln</summary><div class="scroll" id="evobots"></div></details><details class="sub" id="evoai" style="display:none"><summary>🤖 KI-Entscheidungen (KI-Prüfer)</summary><div id="evoailist"></div><div class="small" id="evoainote" style="margin-top:4px"></div></details>
+<details class="sub" data-k="evoev"><summary>Geburten &amp; Todesfälle</summary><div id="evoev"></div></details>
+<details class="sub" data-k="evorules"><summary>Spielregeln der Evolution</summary><div class="small" id="evorules"></div></details></div><div class="small" style="margin-top:8px"><span id="evotitle"></span> <span id="evoupd"></span></div><details class="sub" data-k="cvevo"><summary>Kontoverlauf</summary><div class="in"><div class="card" id="cvevo" style="display:none"><div id="cvevohead"></div><div id="cvevoread" style="min-height:20px;margin:2px 0;font-size:12.5px;color:var(--t2)"></div><div id="cvevosvg"></div><div id="cvevoleg" style="display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:6px"></div><div class="small" id="cvevonote" style="margin-top:6px"></div></div></div></details><details class="sub" data-k="coins"><summary>Gekaufte Coins <span class="small" id="sumco"></span></summary><div class="in"><div class="card" id="evocoins" style="display:none"><div class="small" id="cohead"></div><div id="cooverview" class="scroll" style="margin-top:4px"></div><div class="lbl" style="margin:10px 0 2px">Trades je Bot <span class="small">(antippen zum Aufklappen)</span></div><div id="cobots"></div><div class="small" id="conote" style="margin-top:6px"></div></div></div></details></div></details>
+
+<div class="note">Simulation mit Spielgeld auf echten Live-Kursen. Keine echten Trades, kein Wallet. Daten werden etwa jede Minute aktualisiert.</div>
+</div>
+<script>
+let S=null,tab='pos';const $=id=>document.getElementById(id);
+const usd=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=v=>(v>=0?'+':'')+v.toLocaleString('de-DE',{maximumFractionDigits:2})+'%';
+const dt1126=s=>s?new Date(s).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'}):'–';
+const t=s=>new Date(s).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+const xp=x=>x&&x.posts_1h!=null?`X: ${x.posts_1h} Posts/1h · ${x.posts_24h}/24h (${t(x.checked_at)})`:'X: noch nicht geprüft';
+const fmtq=q=>q>=1e6?(q/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})+' Mio.':q.toLocaleString('de-DE',{maximumFractionDigits:2});
+const BN={scout:'Scout',analyst:'Analyst',executor:'Executor',risk:'Risk'};
+const ST={idle:'wartet',active:'aktiv',scanning:'scannt',analyzing:'prüft',paused:'pausiert',waiting:'wartet',stopped:'gestoppt'};
+function logo(p){return p.image?`<img class="logo" src="${p.image}" onerror="this.outerHTML='<div class=logo>${p.symbol.slice(0,3)}</div>'">`:`<div class="logo">${p.symbol.slice(0,3)}</div>`}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CVCOL=['#3ddc84','#4ea1ff','#f5c542','#ff7ab6','#b48cff','#ff9f43','#2ee6d6','#ff5c5c','#c7e84a','#e0e0e0','#8a7dff','#ffb3a7','#5ad1ff','#d9a441','#7bed9f','#ff6b81','#a4b0be','#eccc68','#70a1ff','#ff4757'];
+const hm=e=>new Date(e*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+const pctDE=v=>(v>=0?'+':'−')+Math.abs(v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
+const CV={},CVSEL={};
+function cvVal(pts,t){let r=null;for(const p of pts){if(p[0]>t)break;r=p}if(!r||r[1]==null)return null;return r}
+function cvChart(id,series,hl,o){o=o||{};const W=340,H=o.h||190,L=44,R=o.r||8,T=10,B=20;let xs=[],ys=[];
+series.forEach(s=>s.pts.forEach(p=>{xs.push(p[0]);if(p[1]!=null)ys.push(p[1])}));hl.forEach(h=>ys.push(h.y));if(xs.length<2||!ys.length){CV[id]=null;return '<div class="small">Noch zu wenige Datenpunkte.</div>'}
+let x0=Math.min(...xs),x1=Math.max(...xs);if(o.x1)x1=Math.max(x1,o.x1);const y0r=Math.min(...ys),y1r=Math.max(...ys),pad=(y1r-y0r||1)*0.08,y0=y0r-pad,y1=y1r+pad;
+const X=t=>L+(t-x0)/((x1-x0)||1)*(W-L-R),Y=v=>T+(1-(v-y0)/((y1-y0)||1))*(H-T-B);let g='';
+for(let i=0;i<=3;i++){const v=y0+(y1-y0)*i/3,yy=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#242830"/><text x="${L-4}" y="${yy+3}" fill="#9aa0a6" font-size="9" text-anchor="end">$${v.toLocaleString('de-DE',{maximumFractionDigits:v<100?1:0})}</text>`}
+for(let i=0;i<=3;i++){const t=x0+(x1-x0)*i/3;g+=`<text x="${X(t)}" y="${H-5}" fill="#9aa0a6" font-size="9" text-anchor="${i==0?'start':i==3?'end':'middle'}">${hm(t)}</text>`}
+if(o.gaps){series.forEach(s=>{const p=s.pts;for(let i=1;i<p.length-1;i++)if(p[i][1]==null){const a=X(p[i-1][0]),b=X(p[i+1][0]);g+=`<rect x="${a}" y="${T}" width="${Math.max(1,b-a)}" height="${H-T-B}" fill="#ffffff0d"/>`}})}
+hl.forEach(h=>{const yy=Y(h.y);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="${h.c}" stroke-dasharray="4 3" stroke-width="1"/><text x="${L+3}" y="${yy-3}" fill="${h.c}" font-size="9">${h.l}</text>`});
+const ends=[];
+series.forEach(s=>{let d='',pen=false,last=null;s.pts.forEach(p=>{if(p[1]==null){pen=false;return}d+=(pen?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1);pen=true;last=p});
+g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w||1.6}" stroke-linejoin="round" ${s.dash?'stroke-dasharray="3 2"':''} opacity="${s.op||1}"/>`;
+if(s.first&&s.pts.length&&s.pts[0][1]!=null)g+=`<circle cx="${X(s.pts[0][0])}" cy="${Y(s.pts[0][1])}" r="2" fill="${s.c}"/>`;
+if(s.dead&&last)g+=`<text x="${X(last[0])}" y="${Y(last[1])+3}" fill="${s.c}" font-size="9" text-anchor="middle">✝</text>`;
+if(last&&!s.dead)ends.push({s,last,x:X(last[0]),y:Y(last[1])})});
+if(o.big&&ends.length){const e=ends[0],txt=usd(e.last[1]),w=txt.length*7.6+10,yy=e.y-T<26?e.y+8:e.y-26;
+g+=`<circle cx="${e.x}" cy="${e.y}" r="3.5" fill="${e.s.c}" stroke="#15181d" stroke-width="1.5"/><rect x="${e.x-w-2}" y="${yy}" width="${w}" height="19" rx="5" fill="#0b0d10" stroke="${e.s.c}" stroke-width="1"/><text x="${e.x-7}" y="${yy+14}" fill="${e.s.c}" font-size="13" font-weight="700" text-anchor="end">${txt}</text>`}
+if(o.endLabels&&ends.length){const sp=10.5,top=T+4,bot=H-B-2;ends.sort((a,b)=>a.y-b.y);ends.forEach((e,i)=>{e.ly=Math.max(e.y+3,i?ends[i-1].ly+sp:top+3)});
+for(let i=ends.length-1;i>=0;i--)ends[i].ly=Math.min(ends[i].ly,i==ends.length-1?bot:ends[i+1].ly-sp);
+ends.forEach(e=>{const lx=W-R+4;g+=`<circle cx="${e.x}" cy="${e.y}" r="2.2" fill="${e.s.c}"/>`+(Math.abs(e.ly-3-e.y)>1.5?`<polyline points="${e.x},${e.y} ${lx-1},${e.ly-3}" fill="none" stroke="${e.s.c}" stroke-width=".6" opacity=".7"/>`:'')+`<text x="${lx}" y="${e.ly}" fill="${e.s.c}" font-size="9" font-weight="600">${usd(e.last[1])}</text>`})}
+CV[id]={W,H,L,R,T,B,x0,x1,y0,y1,X,Y,series,kind:o.kind};
+return `<svg viewBox="0 0 ${W} ${H}" style="height:auto;width:100%;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair">${g}<g class="mk"></g></svg>`}
+function cvMark(id){const c=CV[id],box=$(id+'svg'),rd=$(id+'read');if(!c||!box)return;const svg=box.querySelector('svg');if(!svg)return;const mk=svg.querySelector('.mk');const t=CVSEL[id];
+if(t==null){mk.innerHTML='';rd.innerHTML='<span class="small">👆 Auf die Kurve tippen oder ziehen, um den Betrag zu einer Uhrzeit zu sehen.</span>';return}
+const x=c.X(t);let g=`<line x1="${x}" x2="${x}" y1="${c.T}" y2="${c.H-c.B}" stroke="#e8eaed" stroke-width="1" stroke-dasharray="2 2"/>`;const vals=[];
+c.series.forEach(s=>{if(s.died&&t>s.died)return;const p=cvVal(s.pts,t);if(!p)return;if(t-p[0]>600&&!(s.pts[s.pts.length-1]===p&&!s.dead))return;vals.push({s,v:p[1]});g+=`<circle cx="${x}" cy="${c.Y(p[1])}" r="3.2" fill="${s.c}" stroke="#0b0d10" stroke-width="1"/>`});
+g+=`<rect x="${Math.min(Math.max(x-24,c.L),c.W-c.R-48)}" y="0" width="48" height="12" rx="3" fill="#2a2f37"/><text x="${Math.min(Math.max(x,c.L+24),c.W-c.R-24)}" y="9" fill="#e8eaed" font-size="9" text-anchor="middle">${hm(t)}</text>`;mk.innerHTML=g;
+const tt=`<b style="color:var(--t)">${hm(t)} MEZ</b>`;
+if(c.kind==='main'){const v=vals[0];rd.innerHTML=v?`${tt} · Konto <b style="color:var(--t);font-size:16px">${usd(v.v)}</b> <span class="${v.v>=c.start?'up':'down'}">${pctDE((v.v/c.start-1)*100)}</span>`:`${tt} · keine Daten (Rechner pausiert)`}
+else{vals.sort((a,b)=>b.v-a.v);rd.innerHTML=tt+' · '+(vals.length?vals.length+' Bots':'keine Daten')+'<div style="display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:3px">'+vals.map(o=>`<span class="small" style="white-space:nowrap"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${o.s.c};margin-right:3px"></i>#${o.s.k} <b style="color:var(--t)">${usd(o.v)}</b></span>`).join('')+'</div>'}}
+function cvBind(id){const box=$(id+'svg');if(!box||box._cvb)return;box._cvb=1;let down=false;
+const at=cx=>{const c=CV[id];const svg=box.querySelector('svg');if(!c||!svg)return;const r=svg.getBoundingClientRect();let xs=(cx-r.left)/r.width*c.W;xs=Math.max(c.L,Math.min(c.W-c.R,xs));let t=c.x0+(xs-c.L)/(c.W-c.L-c.R)*(c.x1-c.x0),bt=null;c.series.forEach(s=>s.pts.forEach(q=>{if(q[1]!=null&&(bt==null||Math.abs(q[0]-t)<Math.abs(bt-t)))bt=q[0]}));CVSEL[id]=bt==null?t:bt;cvMark(id)};
+if(window.PointerEvent){box.addEventListener('pointerdown',e=>{down=true;at(e.clientX)});box.addEventListener('pointermove',e=>{if(down||e.pointerType==='mouse')at(e.clientX)});['pointerup','pointercancel','pointerleave'].forEach(n=>box.addEventListener(n,()=>{down=false}))}
+else{box.addEventListener('touchstart',e=>at(e.touches[0].clientX),{passive:true});box.addEventListener('touchmove',e=>at(e.touches[0].clientX),{passive:true});box.addEventListener('mousedown',e=>at(e.clientX))}
+$(id+'read').addEventListener('click',()=>{CVSEL[id]=null;cvMark(id)})}
+function renderCurves(){const C=S&&S.curves;if(!C){$('cvmain').style.display='none';$('cvevo').style.display='none';return}
+const M=C.main||[];if(M.length>1){$('cvmain').style.display='block';const st=C.main_start||680,sp=C.main_stop;const lv=M.filter(p=>p[1]!=null);const lastv=(S.equity!=null?S.equity:(lv.length?lv[lv.length-1][1]:st));
+let mn=lv[0],mx=lv[0];lv.forEach(p=>{if(p[1]<mn[1])mn=p;if(p[1]>mx[1])mx=p});const ch=lastv-st;
+$('cvmainhead').innerHTML=`<div style="font-size:17px;font-weight:700;margin-top:4px">${usd(st)} → <span class="${ch>=0?'up':'down'}">${usd(lastv)}</span> <span class="${ch>=0?'up':'down'}" style="font-size:14px">(${pctDE(ch/st*100)})</span></div><div class="small">${ch>=0?'Gewinn':'Verlust'} ${usd(Math.abs(ch))} · Tief ${usd(mn[1])} (${hm(mn[0])}) · Hoch ${usd(mx[1])} (${hm(mx[0])})</div>`;
+const Mp=M.slice();if(S.equity!=null&&S.last_cycle){const tl=Math.floor(new Date(S.last_cycle).getTime()/1000);if(lv.length&&tl>lv[lv.length-1][0]&&tl-lv[lv.length-1][0]<180)Mp.push([tl,S.equity])}
+$('cvmainsvg').innerHTML=cvChart('cvmain',[{k:'main',pts:Mp,c:ch>=0?'#3ddc84':'#ff5c5c',w:1.8}],[{y:st,c:'#9aa0a6',l:'Start '+usd(st)}].concat(sp!=null?[{y:sp,c:'#ff5c5c',l:'Konto-Stop '+usd(sp)}]:[]),{gaps:true,h:200,big:true,kind:'main'});
+if(CV.cvmain)CV.cvmain.start=st;cvBind('cvmain');cvMark('cvmain');
+const gaps=M.filter(p=>p[1]==null).length;$('cvmainnote').textContent=`Equity = Cash + offene Positionen zum Marktpreis, seit Neustart ${C.main_started_at?new Date(C.main_started_at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'}):''} MEZ.`+(gaps?` Graue Felder/Lücken (${gaps}) = keine Daten, meist weil der Rechner pausiert war – nichts interpoliert.`:'')}else $('cvmain').style.display='none';
+const Bo=C.bots||{},ids=Object.keys(Bo);if(!ids.length){$('cvevo').style.display='none';return}$('cvevo').style.display='block';
+const live={};((S.evo&&S.evo.bots)||[]).forEach(b=>live[b.id]=b);const col=k=>CVCOL[(parseInt(k)-1)%CVCOL.length];
+const evT=S.evo&&S.evo.last_cycle?Math.floor(new Date(S.evo.last_cycle).getTime()/1000):0;const sr=ids.map(k=>{const s=Bo[k];let pts=s.pts;const lp=pts.length?pts[pts.length-1]:null;if(live[k]&&lp&&lp[1]!=null&&evT>lp[0]&&evT-lp[0]<180)pts=pts.concat([[evT,live[k].equity]]);return {k,pts,c:col(k),dead:!!s.died,died:s.died,dash:!!s.died,op:s.died?0.55:1,first:true,w:1.3}});const nowT=Math.max(...ids.map(k=>{const p=Bo[k].pts;return p.length?p[p.length-1][0]:0}));
+const tot=ids.filter(k=>live[k]).reduce((a,k)=>a+live[k].equity,0),n=ids.filter(k=>live[k]).length,st0=n*68;
+$('cvevohead').innerHTML=n?`<div style="font-size:15px;font-weight:700;margin-top:4px">${n} Bots: ${usd(Object.values(live).reduce((a,b)=>a+(b.start_money||68),0))} → <span class="${tot>=st0?'up':'down'}">${usd(tot)}</span></div>`:'';
+$('cvevosvg').innerHTML=cvChart('cvevo',sr,[{y:68,c:'#9aa0a6',l:'Start $68'}],{gaps:false,h:230,x1:nowT,r:46,endLabels:true,kind:'evo'});cvBind('cvevo');cvMark('cvevo');
+const ord=ids.slice().sort((a,b)=>{const da=!!Bo[a].died,db=!!Bo[b].died;if(da!=db)return da?1:-1;const ea=live[a]?live[a].equity:0,eb=live[b]?live[b].equity:0;return eb-ea});
+$('cvevoleg').innerHTML=ord.map(k=>{const s=Bo[k],b=live[k];const lp=s.pts.filter(p=>p[1]!=null);const v=b?b.equity:(lp.length?lp[lp.length-1][1]:0);const pc=s.start?(v/s.start-1)*100:0;
+return `<span class="small" style="white-space:nowrap${s.died?';opacity:.6':''}"><i style="display:inline-block;width:10px;height:3px;background:${col(k)};vertical-align:middle;margin-right:3px"></i>${s.died?'✝ ':''}#${k}${s.gen>1?' G'+s.gen:''} <b style="color:var(--t)">${usd(v)}</b> <span class="${pc>=0?'up':'down'}">${pctDE(pc)}</span></span>`}).join('');
+$('cvevonote').textContent='Eine Linie pro Bot, Betrag am Linienende = aktueller Kontostand. Punkt = Geburt (Start 10:59 MEZ mit je $68), ✝ = Tod (Linie endet). Lücken = keine Daten (Aufzeichnung ab 11:16 MEZ bzw. Rechner pausiert) – nichts interpoliert.'}
+const CO_OPEN=new Set();let CO_ALL=false;
+function coinLink(sym,tok,ch){const s=esc(sym||'?');return /^[A-Za-z0-9]{20,64}$/.test(tok||'')?`<a href="https://dexscreener.com/${esc(ch||'solana')}/${tok}" target="_blank" rel="noopener noreferrer" style="color:var(--t);font-weight:600;text-decoration:underline;text-decoration-color:#555">${s}</a>`:`<b>${s}</b>`}
+const tD=s=>{if(!s)return '–';const d=new Date(s),n=new Date(),f=o=>d.toLocaleDateString('de-DE',Object.assign({timeZone:'Europe/Berlin'},o));return (f({day:'2-digit',month:'2-digit'})===n.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit'})?'':f({day:'2-digit',month:'2-digit'})+'. ')+t(s)};
+const pnl2=(u,p)=>u==null?'–':`<span class="${u>=0?'up':'down'}">${u>=0?'+':'−'}${usd(Math.abs(u))} (${pctDE(p||0)})</span>`;
+function renderCoins(){const E=S&&S.evo,T=E&&E.trades;if(!T||!T.coins){$('evocoins').style.display='none';return}$('evocoins').style.display='block';
+const C=T.coins,nb=Object.keys(T.bots).length,ch=T.chain;const shown=CO_ALL?C:C.slice(0,12);
+$('cooverview').innerHTML=C.length?shown.map(c=>{const st=c.n_open?`<span style="color:#f5c542">● offen bei ${c.n_open}</span>`:'<span class="small">✓ verkauft</span>';
+return `<div class="item" style="padding:8px 0;align-items:flex-start"><div class="grow" style="min-width:0">${coinLink(c.symbol,c.token,ch)} <span class="small">· ${st}</span><div class="small">${c.n_bots===nb?`<b style="color:var(--t)">alle ${nb} Bots</b>`:`<b style="color:var(--t)">${c.n_bots} von ${nb} Bots</b>`} · ${c.trades} Trade${c.trades===1?'':'s'} · zuerst ${tD(c.first)}</div><div class="small">Bots: ${c.bots.map(b=>'#'+b).join(' ')}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b class="${c.pnl_usd>=0?'up':'down'}">${c.pnl_usd>=0?'+':'−'}${usd(Math.abs(c.pnl_usd))}</b><div class="small">Ø ${pctDE(c.avg_pct)} je Bot</div></div></div>`}).join('')+(C.length>12?`<div class="small" style="margin-top:6px"><a href="#" onclick="CO_ALL=!CO_ALL;renderCoins();return false" style="color:var(--t2)">${CO_ALL?'Weniger anzeigen':'Alle '+C.length+' Coins anzeigen'}</a></div>`:''):'<div class="small">Noch keine Käufe.</div>';
+const tot=C.reduce((a,c)=>a+c.pnl_usd,0);$('cohead').innerHTML=C.length?`${C.length} Coins gehandelt · Summe aller Bots <b class="${tot>=0?'up':'down'}">${tot>=0?'+':'−'}${usd(Math.abs(tot))}</b>`:'';
+const eq={};(E.bots||[]).forEach(b=>eq[b.id]=b);
+const ids=Object.keys(T.bots).sort((a,b)=>((eq[b]||{}).equity||0)-((eq[a]||{}).equity||0)||a-b);
+$('cobots').innerHTML=ids.map(id=>{const B=T.bots[id],e=eq[id];const op=B.open||[],cl=B.closed||[];
+const ops=op.length?op.map(o=>`<div class="item" style="padding:6px 0;align-items:flex-start"><div class="grow" style="min-width:0">${coinLink(o.symbol,o.token,ch)}<div class="small">gekauft ${tD(o.buy_t)} für ${usd(o.usd)}</div></div><div style="text-align:right;white-space:nowrap"><b>${usd(o.value_usd)}</b><div class="small">${pnl2(o.pnl_usd,o.pnl_pct)}</div></div></div>`).join(''):'<div class="small" style="padding:4px 0">Keine offenen Positionen.</div>';
+const cls=cl.length?cl.map(o=>`<div class="item" style="padding:6px 0;align-items:flex-start"><div class="grow" style="min-width:0">${coinLink(o.symbol,o.token,ch)} <span class="small">· ${esc(o.reason||'')}</span><div class="small">${tD(o.buy_t)} → ${tD(o.sell_t)}${o.usd!=null?' · Einsatz '+usd(o.usd):''}</div></div><div style="text-align:right;white-space:nowrap">${pnl2(o.pnl_usd,o.pnl_pct)}</div></div>`).join(''):'<div class="small" style="padding:4px 0">Noch keine abgeschlossenen Trades.</div>';
+const rp=cl.reduce((a,o)=>a+(o.pnl_usd||0),0),w=cl.filter(o=>(o.pnl_usd||0)>0).length;
+return `<details data-id="${esc(id)}" ${CO_OPEN.has(id)?'open':''} style="border-bottom:1px solid var(--line);padding:8px 0"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center;-webkit-tap-highlight-color:transparent"><span><span class="cochev" style="display:inline-block;width:14px;color:var(--t2)">${CO_OPEN.has(id)?'▾':'▸'}</span><b>Bot #${esc(id)}</b>${e&&e.strategy?' <span class="small">· '+esc(e.strategy)+'</span>':''}${B.alive?'':' <span class="small">† tot</span>'} <span class="small">· ${op.length} offen · ${B.n_closed} verkauft</span></span><span style="white-space:nowrap">${e?'<b>'+usd(e.equity)+'</b>':''}</span></summary>
+<div style="padding:4px 0 0 14px"><div class="lbl" style="margin:6px 0 2px">Offene Positionen</div>${ops}<div class="lbl" style="margin:10px 0 2px">Abgeschlossene Trades <span class="small">(neueste zuerst${B.n_closed>cl.length?', letzte '+cl.length+' von '+B.n_closed:''}) · ${w}/${cl.length} Gewinner · ${rp>=0?'+':'−'}${usd(Math.abs(rp))}</span></div>${cls}</div></details>`}).join('');
+document.querySelectorAll('#cobots details').forEach(d=>d.addEventListener('toggle',()=>{const id=d.dataset.id;d.open?CO_OPEN.add(id):CO_OPEN.delete(id);const c=d.querySelector('.cochev');if(c)c.textContent=d.open?'▾':'▸'}));
+$('conote').textContent=`Stand ${E.last_cycle?t(E.last_cycle)+' MEZ':'–'} · Coin-Name antippen = DexScreener-Seite (neuer Tab). Nur Simulation mit Spielgeld, keine echten Käufe.`}
+function renderAI(E){const A=E.ai,hasBot=(E.bots||[]).some(b=>b.ai);if(!A||(!hasBot&&!(A.decisions||[]).length)){$('evoai').style.display='none';return}$('evoai').style.display='block';
+const D=A.decisions||[];$('evoailist').innerHTML=D.length?D.map(d=>`<div class="ev"><span class="small">${t(d.t)}</span> ${d.decision==='buy'?'✅ <b>Kaufen</b>':'⛔ <b>Nicht kaufen</b>'} · <b>${esc(d.symbol||'?')}</b> <span class="small">(Bot #${esc(d.bot)})</span><div class="small">${esc(d.reason||'')}</div></div>`).join(''):'<div class="small">Noch keine KI-Entscheidung – der KI-Prüfer fragt erst, wenn ein Coin alle seine Filter besteht.</div>';
+const U=A.usage;$('evoainote').textContent=`Vor jedem Kauf fragt der KI-Prüfer die KI (${A.model||'Grok'}). Nur bei „Kaufen“ wird gekauft; antwortet die KI nicht binnen 15 s, wird nicht gekauft.`+(U?` Heute ${U.today_calls} von max. ${U.daily_cap} KI-Abfragen · Kosten bisher ca. $${(U.total_cost_usd||0).toFixed(3)}.`:'')}
+function evoNow(E){const T=E&&E.trades||{},ch=T.chain||'solana';
+if(Array.isArray(T.open))return{open:T.open,buys:Array.isArray(T.recent_buys)?T.recent_buys:[],chain:ch};
+const grouped={},rows=[],bots=T.bots||{};
+for(const id of Object.keys(bots)){const B=bots[id],bid=+id||id;
+for(const o of(B.open||[])){const g=grouped[o.token]||(grouped[o.token]={symbol:o.symbol,token:o.token,bots:[]});g.bots.push({id:bid,buy_t:o.buy_t,usd:o.usd,value_usd:o.value_usd,pnl_usd:o.pnl_usd,pnl_pct:o.pnl_pct})}
+for(const o of(B.open||[]))rows.push({symbol:o.symbol,token:o.token,bot:bid,t:o.buy_t,usd:o.usd});
+for(const o of(B.closed||[]))rows.push({symbol:o.symbol,token:o.token,bot:bid,t:o.buy_t,usd:o.usd})}
+const open=Object.values(grouped).map(g=>{const bs=g.bots,cost=bs.reduce((a,b)=>a+(b.usd||0),0),val=bs.reduce((a,b)=>a+(b.value_usd||0),0);const pcts=bs.map(b=>b.pnl_pct).filter(x=>x!=null),ts=bs.map(b=>b.buy_t).filter(Boolean).sort();
+return{symbol:g.symbol,token:g.token,n_bots:bs.length,bots:bs.slice().sort((a,b)=>a.id-b.id),buy_t:ts[0]||null,usd:Math.round(cost*100)/100,value_usd:Math.round(val*100)/100,pnl_pct:pcts.length?Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length*10)/10:0}}).sort((a,b)=>new Date(b.buy_t||0)-new Date(a.buy_t||0));
+rows.sort((a,b)=>new Date(b.t||0)-new Date(a.t||0));const clusters=[];
+const idx={};for(const r of rows){const i=idx[r.token],last=i!=null?clusters[i]:null;if(last&&Math.abs(new Date(last.t)-new Date(r.t))<=120000){last.bots.push(r.bot);last.usd=Math.round(((last.usd||0)+(r.usd||0))*100)/100}else{idx[r.token]=clusters.length;clusters.push({symbol:r.symbol,token:r.token,t:r.t,usd:r.usd,bots:[r.bot]})}}
+clusters.forEach(c=>{const u=[...new Set(c.bots)];c.bots=u.sort((a,b)=>a-b);c.n_bots=u.length});
+return{open,buys:clusters.slice(0,10),chain:ch}}
+function labIds(x){return(x&&x.bots||[]).map(b=>typeof b==='object'?b.id:b).filter(v=>v!=null)}
+function renderLabNow(E){const box=$('labnow');if(!box)return;if(!E){box.style.display='none';return}box.style.display='block';
+const D=evoNow(E),ch=D.chain,openEl=$('labopen'),buyEl=$('labbuys');
+if(openEl){openEl.innerHTML=D.open.length?D.open.map(c=>{const ids=labIds(c),who=(c.n_bots||ids.length)===1?`Bot #${ids[0]}`:`${c.n_bots||ids.length} Bots`+(ids.length?`: ${ids.map(i=>'#'+i).join(' ')}`:'');
+return `<div class="item" style="padding:8px 0;align-items:flex-start"><div class="grow" style="min-width:0">${coinLink(c.symbol,c.token,ch)} <span class="small" style="color:#f5c542">● offen</span><div class="small">${who}</div><div class="small">gekauft ${tD(c.buy_t)}${c.usd!=null?' · Einsatz '+usd(c.usd):''}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b>${c.value_usd!=null?usd(c.value_usd):'–'}</b><div class="small ${c.pnl_pct>=0?'up':'down'}">${pctDE(c.pnl_pct||0)}</div></div></div>`}).join(''):'<div class="small">Keine offenen Labor-Positionen</div>'}
+if(buyEl){buyEl.innerHTML=D.buys.length?D.buys.map(c=>{const ids=labIds(c),n=c.n_bots||ids.length||1,who=n===1?`Bot #${ids[0]}`:`${n} Bots`+(ids.length?` (${ids.map(i=>'#'+i).join(' ')})`:'');
+return `<div class="item" style="padding:6px 0;align-items:flex-start"><div class="grow" style="min-width:0">${coinLink(c.symbol,c.token,ch)}<div class="small">${tD(c.t)} · ${who}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b>${c.usd!=null?usd(c.usd):''}</b></div></div>`}).join(''):'<div class="small">Noch keine Labor-Käufe.</div>'}}
+function renderLab(E){const L=E.lab;if(!L){$('lab').style.display='none';$('evotitle').textContent='Bot-Population';return false}$('lab').style.display='block';$('evotitle').textContent='🧪 Testlabor';
+const sg=v=>(v>=0?'+':'')+v.toLocaleString('de-DE',{maximumFractionDigits:1})+'%';const f2=v=>v==null?'–':(v>=999?'∞':v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}));const B=L.baseline||{};
+$('labhead').innerHTML=`Jeder Bot = Regeln des Haupt-Bots, mit <b>genau einer</b> geänderten Einstellung. Bewertet wird erst ab ${L.min_trades} Trades, nach Profit-Faktor (Gewinne ÷ Verluste). Basis (Kontrollen): <b>${B.trades||0}</b> Trades · PF <b>${f2(B.pf)}</b>${B.win_rate!=null?' · '+B.win_rate.toLocaleString('de-DE')+' % Gewinner':''}`;
+$('labrows').innerHTML=(L.bots||[]).map(r=>`<div class="item" style="padding:6px 0"><div class="logo" style="width:30px;height:30px;font-size:11px">${r.rank?'#'+r.rank:'·'}</div><div class="grow"><b style="font-size:13px">${esc(r.control?'Basis (Kontrolle)':(r.name||r.variant||''))}</b> <span class="small">Bot ${r.id}${r.parent?' · Kind von #'+r.parent:''}</span><div class="small">${r.trades} Trades · ${r.win_rate!=null?r.win_rate.toLocaleString('de-DE')+' % Gewinner':'– Gewinner'} · PF ${f2(r.pf)}${r.open?' · '+r.open+' offen':''}</div><div class="small">${r.qualified?'✅ '+esc(r.status):'⏳ noch zu wenig Trades ('+r.trades+'/'+L.min_trades+')'}</div></div><div class="r"><b style="font-size:13px" class="${r.pnl_usd>=0?'up':'down'}">${r.pnl_usd>=0?'+':'−'}${usd(Math.abs(r.pnl_usd))}</b><div class="small ${r.pnl_pct>=0?'up':'down'}">${sg(r.pnl_pct)}</div><div class="small">${usd(r.equity)}</div></div></div>`).join('')||'<div class="small">Noch keine Labor-Bots.</div>';
+const K=L.ki;$('labki').innerHTML=K?`🤖 <b>KI-Prüfer</b> (Bot ${K.id}, eigener Bot, nicht Teil des Experiments): ${K.trades} Trades · ${K.win_rate!=null?K.win_rate.toLocaleString('de-DE')+' % Gewinner':'–'} · PF ${f2(K.pf)} · <span class="${K.pnl_usd>=0?'up':'down'}">${K.pnl_usd>=0?'+':'−'}${usd(Math.abs(K.pnl_usd))}</span>. Keine Testkäufe, kein KI-Verkauf bei −12 %.`+((K.lesson_rules||[]).filter(x=>x.active).length?' Feste Regeln aus eigenen Lehren: '+K.lesson_rules.filter(x=>x.active).map(x=>esc(x.title)+' ('+x.count+'×)').join(', '):''):'';
+$('labnote').textContent=`Start je ${usd(L.start_money)} Spielgeld. Ist ein Bot ab ${L.min_trades} Trades klar besser als die Basis (PF ≥ ${String(L.win_factor).replace('.',',')} × Basis), bekommt er ein Kind, das seine Einstellung mit der Basis kombiniert. Klar schlechter (PF ≤ ${String(L.lose_factor).replace('.',',')} × Basis) oder unter ${Math.round(L.floor_frac*100)} % vom Startgeld: Bot wird beendet. Evo-Böden: Alter ≥ 3 Std., SL höchstens −20 %, TP höchstens +100 %. Alte Population archiviert.`;return true}
+function renderEvo(){const E=S&&S.evo;if(!E||!E.bots){$('evocard').style.display='none';if($('labnow'))$('labnow').style.display='none';return}$('evocard').style.display='block';try{renderLabNow(E)}catch(e){}
+const k=v=>'$'+(v/1000).toLocaleString('de-DE',{maximumFractionDigits:0})+'k';const sg=v=>(v>=0?'+':'')+v.toLocaleString('de-DE',{maximumFractionDigits:1})+'%';
+$('evoupd').textContent=E.last_cycle?'Stand '+t(E.last_cycle)+(E.paused?' · pausiert':''):'';
+$('evosum').innerHTML=`<div class="row small"><span>Lebende Bots <b style="color:var(--t)">${E.alive}</b></span><span>Geburten <b style="color:var(--t)">${E.births}</b></span><span>Todesfälle <b style="color:var(--t)">${E.deaths}</b></span><span>Nachgefüllt <b style="color:var(--t)">${E.refills}</b></span><span>max. Generation <b style="color:var(--t)">${E.max_gen}</b></span></div><div class="small" style="margin-top:4px">Gesamt-Equity ${usd(E.total_equity)} · Laufzeit ${E.run_hours.toLocaleString('de-DE')} Std. ${E.lab?'':` · nächste Fortpflanzungsrunde in ${E.next_repro_h.toLocaleString('de-DE')} Std. Laufzeit`}</div>`;const isLab=renderLab(E);
+const B=E.best;$('evobest').innerHTML=isLab?'':B?`🏆 Bester Bot: <b style="color:var(--t)">#${B.id}</b> (Gen. ${B.gen}) · ${usd(B.equity)} <span class="${B.pnl_pct>=0?'up':'down'}">${sg(B.pnl_pct)}</span> · ${B.closed_trades} Trades`:'';
+$('evobots').innerHTML=E.bots.map(b=>{const r=b.rules;const op=b.open.length?b.open.map(o=>`${esc(o.symbol)} <span class="${o.pnl_pct>=0?'up':'down'}">${sg(o.pnl_pct)}</span>`).join(', '):'';return `<div class="item" style="padding:7px 0"><div class="logo" style="width:30px;height:30px;font-size:11px">#${b.id}</div><div class="grow"><b style="font-size:13px">Bot ${b.id}${b.strategy?' · '+esc(b.strategy):''}${b.ai?' 🤖':''}</b> <span class="small">Gen. ${b.gen}${b.parent?' · von #'+b.parent:''}${b.can_reproduce?' · 🥚':''}</span><div class="small">SL ${r.sl}% · TP +${r.tp}% · Liq. ${k(r.liq_min)}–${k(r.liq_max)}${r.age_max_h!=null?' · Alter '+(r.age_min>=60?Math.round(r.age_min/60)+' Std.':r.age_min+' Min.')+'–'+(r.age_max_h>=48?Math.round(r.age_max_h/24)+' Tg.':r.age_max_h+' Std.'):''}${r.vol_min!=null?' · Vol. ≥'+k(r.vol_min)+'/Std.':''} · Halten ≤${r.hold_max} Min. · Größe ${r.size_pct}% · max. ${r.max_pos} Pos.</div>${op?`<div class="small">offen: ${op}</div>`:''}</div><div class="r"><b style="font-size:13px">${usd(b.equity)}</b><div class="small ${b.pnl_pct>=0?'up':'down'}">${sg(b.pnl_pct)}</div><div class="small">${b.closed_trades} Trades</div></div></div>`}).join('')||'<div class="small">Keine lebenden Bots.</div>';
+const lv=(E.events||[]).filter(e=>['birth','death','refill','start'].includes(e.kind)).slice(0,8);
+$('evoev').innerHTML=lv.length?lv.map(e=>`<div class="ev"><span class="small">${t(e.t)}</span> ${e.kind==='death'?'💀 ':e.kind==='birth'?'🐣 ':e.kind==='refill'?'➕ ':'🌱 '}${esc(e.text)}</div>`).join(''):'<div class="small">Noch keine Geburten oder Todesfälle.</div>';
+renderAI(E);const R=E.rules||{};$('evorules').textContent=E.lab?`Testlabor seit ${new Date(E.lab.started_at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})}: ${E.lab.bots.length} Labor-Bots + KI-Prüfer. Einstiegsboden für alle: Alter ≥ ${R.min_age_min??180} Min., 1h-Anstieg ≤ +${R.max_chg_h1_pct??100} %, K/V-1h ≤ ${R.max_bs_ratio_h1??3}, Exit bei Liquiditätseinbruch. Max. ${E.lab.cap} Labor-Bots. Unabhängig vom Haupt-Bot oben.`:`Jeder Bot startet mit ${usd(R.start_money||68)} Spielgeld und eigenen Regeln. Tod unter ${usd(R.death_below||10)}. Fortpflanzung alle ${R.repro_every_h||6} Std. Laufzeit ab ${R.repro_min_trades||5} abgeschlossenen Trades und Gewinn (Kind bekommt die Hälfte des freien Geldes, Regeln leicht mutiert). Max. ${R.cap||20} Bots; unter ${R.min_pop||4} wird mit Kopien des besten Bots aufgefüllt. Einstiegsboden: Alter ≥ ${R.min_age_min??180} Min., 1h-Anstieg ≤ +${R.max_chg_h1_pct??100} %, K/V-1h ≤ ${R.max_bs_ratio_h1??3}. Unabhängig vom Haupt-Bot oben.`}
+
+const LIVE_PAIR={};let LIVE_KEY=null,LIVE_TR=null;
+function livePositions(){const m={};const add=(tok,sym,who,pool)=>{if(!/^[A-Za-z0-9]{20,64}$/.test(tok||''))return;const x=m[tok]||(m[tok]={tok,sym,who:[],pool:null});if(pool&&/^[A-Za-z0-9]{20,64}$/.test(pool))x.pool=pool;if(!x.who.includes(who))x.who.push(who)};
+const P=(S&&S.positions)||{};for(const k in P){const o=P[k]||{};add(o.token||o.mint||k,o.symbol,'Haupt-Bot',o.pool||o.pair||o.pool_address||o.pair_address)}
+if(S&&S.evo&&S.evo.trades&&S.evo.trades.bots)LIVE_TR=S.evo.trades;const B=LIVE_TR&&LIVE_TR.bots||{};for(const id in B)for(const o of (B[id].open||[]))add(o.token,o.symbol,'#'+id,o.pool||o.pair);return Object.values(m)}
+async function livePair(tok){if(LIVE_PAIR[tok]!==undefined)return LIVE_PAIR[tok];let r=null;
+try{const d=await (await fetch('https://api.geckoterminal.com/api/v2/networks/solana/tokens/'+tok+'/pools?page=1')).json();const ps=(d.data||[]).sort((x,y)=>(+y.attributes.reserve_in_usd||0)-(+x.attributes.reserve_in_usd||0));if(ps.length)r=ps[0].attributes.address}catch(e){}
+if(!r){try{const d=await (await fetch('https://api.dexscreener.com/latest/dex/tokens/'+tok)).json();const ps=(d.pairs||[]).filter(p=>p.chainId==='solana').sort((a,b)=>((b.liquidity||{}).usd||0)-((a.liquidity||{}).usd||0));if(ps.length)r=ps[0].pairAddress}catch(e){}}
+LIVE_PAIR[tok]=r;return r}
+async function renderLive(){const L=livePositions(),el=$('livecharts');if(!el)return;const key=L.map(x=>x.tok+x.who.join()).join('|');if(key===LIVE_KEY)return;LIVE_KEY=key;
+if(!L.length){el.innerHTML=LIVE_TR||(S&&S.positions&&Object.keys(S.positions).length)?'<div class="small">Gerade keine offenen Positionen.</div>':'<div class="small">Positionsdaten kommen gerade nicht an – gleich nochmal versuchen.</div>';if(!LIVE_TR)LIVE_KEY=null;return}
+await Promise.all(L.map(async x=>{if(!x.pool)x.pool=await livePair(x.tok)}));
+el.innerHTML=L.map(x=>{const ds=`https://dexscreener.com/solana/${x.pool||x.tok}`;const fb=`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#888;font-size:13px;z-index:0">Chart lädt … Falls hier nichts erscheint: Chart konnte nicht geladen werden – unten auf DexScreener öffnen.</div>`;
+const fr=x.pool?`<iframe src="https://www.geckoterminal.com/solana/pools/${x.pool}?embed=1&info=0&swaps=0&grayscale=0&light_chart=0" loading="lazy" allowfullscreen style="position:relative;z-index:1;width:100%;height:400px;border:0;background:transparent" title="${esc(x.sym||'')} Chart"></iframe>`:'';
+return `<div style="margin:12px 0 4px">${coinLink(x.sym,x.tok,'solana')} <span class="small">· gehalten von ${x.who.map(esc).join(', ')}</span></div><div style="position:relative;height:400px;border-radius:8px;overflow:hidden;background:#111">${x.pool?fb:'<div style="padding:20px;color:#888;font-size:13px;text-align:center">Kein Pool gefunden – Chart nicht verfügbar.</div>'}${fr}</div><div class="small" style="margin-top:4px"><a href="${ds}" target="_blank" rel="noopener noreferrer" style="color:var(--t2)">Auf DexScreener öffnen ↗</a></div>`}).join('')+'<div class="small" style="margin-top:6px">Charts von GeckoTerminal (live) – die Positionen sind Spielgeld.</div>'}
+function pfmt(v){v=+v;if(!isFinite(v)||v<=0)return '–';if(v>=1)return '$'+v.toFixed(4);return '$'+v.toFixed(Math.min(12,3-Math.floor(Math.log10(v))))}
+function shortA(a){return a&&a.length>10?a.slice(0,4)+'…'+a.slice(-4):(a||'?')}
+function walletLink(a){return /^[A-Za-z0-9]{30,50}$/.test(a||'')?`<a href="https://solscan.io/account/${a}" target="_blank" rel="noopener noreferrer" style="color:var(--t2);text-decoration:underline;text-decoration-color:#555;font-family:ui-monospace,monospace">${shortA(a)}</a>`:`<span>${esc(shortA(a))}</span>`}
+function renderCopy(){const N=S&&S.copytrader,card=$('copycard');if(!card)return;if(!N||N.balance==null){card.style.display='none';return}card.style.display='block';
+const st=N.stats||{},R=N.rules||{},A=N.account_stop||{},sb=N.start_balance||200,up=(N.pnl_usd||0)>=0;
+$('cpbal').textContent=usd(N.balance);$('cpstart').textContent=usd(sb);$('cppnl').className=up?'up':'down';$('cppnl').textContent=`${usd(N.pnl_usd||0)} (${pctDE(N.pnl_pct||0)})`;
+$('cppnl2').textContent=`Cash ${usd(N.cash||0)} · realisiert ${usd(st.realized_usd||0)}`;
+$('cpbar').style.width=Math.max(0,Math.min(100,N.balance/sb*100/2))+'%';$('cpbar').style.background=up?'var(--g)':'var(--r)';
+const thr=A.threshold||sb/2;$('cpbarnote').textContent=`Balken: 0 → ${usd(sb*2)} · Start ${usd(sb)} bei 50 % · Konto-Stop bei ${usd(thr)} (dann keine neuen Käufe)`;
+const ban=$('cpban');if(A.triggered){ban.style.display='block';ban.innerHTML=`⛔ Konto-Stop aktiv – der Copy-Trader kauft nichts mehr<small>Auslöser bei ${usd(A.equity||thr)} (Schwelle ${usd(thr)})</small>`}else if(N.stop_criterion&&N.stop_criterion.buys_paused){const SC=N.stop_criterion;ban.style.display='block';ban.innerHTML=`⏸️ Kaufpause (Stopp-Kriterium) – ${SC.closed} Trades seit ${dt1126(SC.started_at)} mit ${usd(SC.pnl_usd)}<small>Keine neuen Käufe, offene Positionen laufen normal weiter</small>`}else ban.style.display='none';
+const O=N.open||[],Wl=N.wallets||[];$('cpk1').textContent=O.length+' / '+(R.max_open||5);$('cpk1v').textContent=(N.pending||[]).length?(N.pending.length+' im Kauf'):'je '+usd(R.position_usd||10);
+$('cpk2').textContent=(st.bought||0)+' / '+(st.sold||0);$('cpk2v').textContent=`${st.wins||0} ✓ · ${st.losses||0} ✗`;
+$('cpk3').textContent=N.wallets_active!=null?N.wallets_active:Wl.length;$('cpk3v').textContent=`${Wl.filter(w=>w.status==='paused').length} pausiert`;
+$('cpk4').textContent=(st.signals||0).toLocaleString('de-DE');$('cpk4v').textContent=`${st.passed||0} bestanden`;
+const age=N.last_cycle?(Date.now()-new Date(N.last_cycle).getTime())/1000:null,sw=$('cpstale');
+if(age!=null&&age>240){sw.style.display='block';sw.textContent='Copy-Trader-Daten sind '+Math.round(age/60)+' Min. alt – der Prozess hängt oder startet gerade neu (der Watchdog kümmert sich).'}else sw.style.display='none';
+$('sumcp').textContent=`${usd(N.balance)} · ${pctDE(N.pnl_pct||0)}`;
+$('cpopen').innerHTML=O.length?O.map(p=>`<div class="item" style="padding:7px 0;align-items:flex-start"><div class="grow" style="min-width:0">${coinLink(p.symbol,p.token,'solana')} <span class="small" style="color:#f5c542">● offen${p.exit_pending?' · Ausstieg läuft':''}</span><div class="small">kopiert von ${walletLink(p.wallet)} · ${tD(p.opened)}</div><div class="small">Einstieg ${pfmt(p.entry_price)} → jetzt ${pfmt(p.price)}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b>${usd(p.value_usd||0)}</b><div class="small ${p.pnl_pct>=0?'up':'down'}">${pctDE(p.pnl_pct||0)}</div></div></div>`).join(''):'<div class="small">Keine offene Position – der Copy-Trader wartet auf einen Kauf einer beobachteten Wallet, der alle Filter besteht.</div>';
+const T=N.trades||[];$('cptrades').innerHTML=T.length?T.map(x=>`<div class="item" style="padding:6px 0;align-items:flex-start"><div class="grow" style="min-width:0">${x.rug?'☠️ ':''}${coinLink(x.symbol,x.token,'solana')} <span class="small">von ${walletLink(x.wallet)}</span><div class="small">${esc(x.reason||'')} · ${tD(x.t)} · ${x.hold_min!=null?(x.hold_min>=120?(x.hold_min/60).toFixed(1).replace('.',',')+' Std':Math.round(x.hold_min)+' Min'):''}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b class="${x.pnl_usd>=0?'up':'down'}">${x.pnl_usd>=0?'+':'−'}${usd(Math.abs(x.pnl_usd||0))}</b><div class="small ${x.pnl_pct>=0?'up':'down'}">${pctDE(x.pnl_pct||0)}</div></div></div>`).join(''):'<div class="small">Noch keine Verkäufe.</div>';
+$('cpwallets').innerHTML=Wl.length?Wl.map((w,i)=>{const pa=w.status==='paused';return `<div class="item" style="padding:6px 0;align-items:flex-start${pa?';opacity:.55':''}"><div class="grow" style="min-width:0">${i+1}. ${walletLink(w.address)}${pa?' <span class="small down">⏸ pausiert</span>':''}<div class="small">${w.closed?`${w.closed} abgeschlossen · Trefferquote ${w.win_pct!=null?w.win_pct+' %':'–'}`:`noch keine abgeschlossene Kopie`} · ${w.signals||0} Signale · gesehen ${w.buys_seen||0} Käufe/${w.sells_seen||0} Verk.${w.last_seen?' · zuletzt '+tD(w.last_seen):''}</div>${pa&&w.paused_reason?`<div class="small">${esc(w.paused_reason)}</div>`:''}${w.disc_pnl_usd!=null?`<div class="small">Fund: ≈ ${w.disc_pnl_usd>=0?'+':'−'}${u0(Math.abs(w.disc_pnl_usd))} realisiert in der Stichprobe</div>`:''}</div><div class="r" style="text-align:right;white-space:nowrap"><b class="${(w.pnl_usd||0)>=0?'up':'down'}">${(w.pnl_usd||0)>=0?'+':'−'}${usd(Math.abs(w.pnl_usd||0))}</b><div class="small">${w.copied||0} kopiert</div></div></div>`}).join(''):'<div class="small">Noch keine Wallets.</div>';
+const rjf=([r,n])=>`<div class="row small" style="flex-wrap:nowrap"><span style="min-width:0;overflow-wrap:anywhere">${esc(r)}</span><b style="color:var(--t)">${(+n).toLocaleString('de-DE')}</b></div>`;const RJ=st.rejected_top||[];$('cprej').innerHTML=RJ.length?RJ.map(rjf).join(''):'<div class="small">Noch nichts.</div>';
+$('cprules').innerHTML=(N.stop_criterion&&N.stop_criterion.window?`<b>Stopp-Kriterium (seit ${dt1126(N.stop_criterion.started_at)}):</b> ${N.stop_criterion.closed}/${N.stop_criterion.window} Trades, Summe ${usd(N.stop_criterion.pnl_usd||0)} – Status: ${esc(N.stop_criterion.status||'')}. Ist die Summe nach ${N.stop_criterion.window} Trades negativ, kauft der Copy-Trader nichts Neues mehr.<br>`:'')+`Einsatz ${usd(R.position_usd||10)} · max. ${R.max_open||5} offen · nur ein Kauf je Token · Quelle muss ≥ ${usd(R.min_source_usd||25)} kaufen · Liquidität ab ${u0(R.min_liquidity_usd||0)} · Top-10-Holder ≤ ${R.max_top10_pct} % · RugCheck (Mint/Freeze aus, nichts Kritisches, LP gesperrt – Ausnahme: Pump.fun-Absolventen) · Pool mind. 15 Min alt · Kauf ${R.fill_delay_s} s nach Erkennung, Signal höchstens ${R.max_signal_age_s||35} s nach dem Kauf der Quelle, Slippage ${R.slip||''} auf Kauf und Verkauf + ${String(R.fee_pct||0.5).replace('.',',')} % Gebühr · kein Kauf, wenn der Kurs schon > ${R.abort_pump_pct||10} % über dem Kaufkurs der Quelle liegt · keine schnellen Flip-Wallets (Haltedauer unter ${R.flipper_hold_min||3} Min)<br>Ausstieg: wenn die Quelle ≥ ${R.sell_follow_pct||60} % ihrer Position verkauft (gleiche Verzögerung) · Stop-Loss ${R.stop_loss_pct} % · max. ${R.max_hold_h||6} Std · Rug (Liquidität/Crash) = fast Totalverlust · Wallet wird pausiert bei P&L ≤ ${usd(R.pause_pnl_anytime_usd??-3)} oder nach ≥ ${R.pause_after_closed||5} Kopien bei P&L ≤ ${usd(R.pause_pnl_usd??0)} oder Trefferquote < ${R.pause_winrate_pct||25} % · inaktive Wallets (kein Signal seit ${R.inactive_active_h||48} Std) werden aus der Aktiv-Liste genommen · Wallet-Suche täglich: eher langsame Halter (mind. ${R.disc_min_hold_min||30} Min Haltedauer, Gewinn in mehreren Pools/Tokens)`}
+function renderSniper(){const N=S&&S.sniper,card=$('snipercard');if(!card)return;if(!N||N.balance==null){card.style.display='none';return}card.style.display='block';
+const st=N.stats||{},R=N.rules||{},A=N.account_stop||{},sb=N.start_balance||200,up=(N.pnl_usd||0)>=0;
+$('snbal').textContent=usd(N.balance);$('snstart').textContent=usd(sb);$('snpnl').className=up?'up':'down';$('snpnl').textContent=`${usd(N.pnl_usd||0)} (${pctDE(N.pnl_pct||0)})`;
+$('snpnl2').textContent=`Cash ${usd(N.cash||0)} · realisiert ${usd(st.realized_usd||0)}`;
+$('snbar').style.width=Math.max(0,Math.min(100,N.balance/sb*100/2))+'%';$('snbar').style.background=up?'var(--g)':'var(--r)';
+const thr=A.threshold||sb/2;$('snbarnote').textContent=`Balken: 0 → ${usd(sb*2)} · Start ${usd(sb)} bei 50 % · Konto-Stop bei ${usd(thr)} (dann keine neuen Käufe)`;
+const ban=$('snban');if(A.triggered){ban.style.display='block';ban.innerHTML=`⛔ Konto-Stop aktiv – der Sniper kauft nichts mehr<small>Auslöser bei ${usd(A.equity||thr)} (Schwelle ${usd(thr)})</small>`}else if(N.cooldown&&N.cooldown.active){ban.style.display='block';ban.innerHTML=`⏸️ Kaufpause bis ${tD(N.cooldown.until)} – nach ${R.cooldown_stop_count||3} Stop-Exits in ${R.cooldown_window_min||60} Min<small>Offene Positionen werden normal weiter verwaltet</small>`}else ban.style.display='none';
+const O=N.open||[];$('snk1').textContent=O.length+' / '+(R.max_open||5);$('snk1v').textContent=(N.pending||[]).length?(N.pending.length+' im Kauf'):'je '+usd((R.stake_usd!=null?R.stake_usd:R.position_usd)||10);
+$('snk2').textContent=(st.bought||0)+' / '+(st.sold||0);$('snk2v').textContent=`${st.wins||0} ✓ · ${st.losses||0} ✗`;
+$('snk3').innerHTML=`<span class="${(st.rugs||0)>0?'down':''}">${st.rugs||0}</span>`;$('snk3v').textContent='Liq. weg/Crash';
+$('snk4').textContent=(st.checked||0).toLocaleString('de-DE');$('snk4v').textContent=`${st.passed||0} bestanden · ${st.watching||0} beobachtet`;
+const age=N.last_cycle?(Date.now()-new Date(N.last_cycle).getTime())/1000:null,sw=$('snstale');
+if(age!=null&&age>240){sw.style.display='block';sw.textContent='Sniper-Daten sind '+Math.round(age/60)+' Min. alt – der Sniper-Prozess hängt oder startet gerade neu (der Watchdog kümmert sich).'}else sw.style.display='none';
+rugWave('snwave',N.rugwave);$('sumsn').textContent=`${usd(N.balance)} · ${pctDE(N.pnl_pct||0)}`;
+$('snopen').innerHTML=O.length?O.map(p=>`<div class="item" style="padding:7px 0;align-items:flex-start"><div class="grow" style="min-width:0">${coinLink(p.symbol,p.token,'solana')} <span class="small" style="color:#f5c542">● offen${p.partial_done?' · ½ verkauft':''}</span><div class="small">Alter beim Kauf ${p.age_at_buy_min!=null?Math.round(p.age_at_buy_min)+' Min':'–'} · gekauft ${tD(p.opened)}</div><div class="small">Einstieg ${pfmt(p.entry_price)} → jetzt ${pfmt(p.price)}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b>${usd(p.value_usd||0)}</b><div class="small ${p.pnl_pct>=0?'up':'down'}">${pctDE(p.pnl_pct||0)}</div></div></div>`).join(''):'<div class="small">Keine offene Position – der Sniper wartet auf einen Kandidaten, der alle Filter besteht.</div>';
+const T=N.trades||[];$('sntrades').innerHTML=T.length?T.map(x=>`<div class="item" style="padding:6px 0;align-items:flex-start"><div class="grow" style="min-width:0">${x.rug?'☠️ ':''}${coinLink(x.symbol,x.token,'solana')}${x.partial?' <span class="small">(Teilverkauf)</span>':''}<div class="small">${esc(x.reason||'')} · ${tD(x.t)} · ${x.hold_min!=null?Math.round(x.hold_min)+' Min':''}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b class="${x.pnl_usd>=0?'up':'down'}">${x.pnl_usd>=0?'+':'−'}${usd(Math.abs(x.pnl_usd||0))}</b><div class="small ${x.pnl_pct>=0?'up':'down'}">${pctDE(x.pnl_pct||0)}</div></div></div>`).join(''):'<div class="small">Noch keine Verkäufe.</div>';
+const rjf=([r,n])=>`<div class="row small" style="flex-wrap:nowrap"><span style="min-width:0;overflow-wrap:anywhere">${esc(r)}</span><b style="color:var(--t)">${(+n).toLocaleString('de-DE')}</b></div>`;const RJ=st.rejected_top||[],WT=st.watching_top||[];$('snrej').innerHTML=`<div class="lbl" style="margin:4px 0 2px">Endgültig aussortiert</div>`+(RJ.length?RJ.map(rjf).join(''):'<div class="small">Noch nichts.</div>')+`<div class="lbl" style="margin:8px 0 2px">Gerade beobachtet (noch nicht bestanden)</div>`+(WT.length?WT.map(rjf).join(''):'<div class="small">–</div>');
+$('snrules').innerHTML=`Einsatz aktuell ${usd(R.stake_usd!=null?R.stake_usd:R.position_usd||10)}${R.stake_boost_equity_usd?` · ab ${usd(R.stake_boost_equity_usd)} Guthaben ${usd(R.stake_boost_usd||20)} je Kauf, darunter ${usd(R.position_usd||10)} (seit 27.11.)`:''} · max. ${R.max_open||5} offen · Alter ${R.min_age_min}–${R.max_age_min} Min · Liquidität ab ${u0(R.min_liquidity_usd||0)} · Top-10-Holder ≤ ${R.max_top10_pct} % · RugCheck (Mint/Freeze aus, nichts Kritisches, LP gesperrt${R.pump_lp_exception===true?' – Ausnahme: Pump.fun-Absolventen, dort ist LP offen der Normalfall':(R.pump_lp_exception===false?' – OHNE Pump.fun-Ausnahme':'')}) ${R.min_holders?' · Halter ≥ '+R.min_holders:''}${R.max_liquidity_usd?' · Liquidität bis '+u0(R.max_liquidity_usd):''}${R.min_txns_h1_buys?' · Käufe (1h) ≥ '+R.min_txns_h1_buys:''} · keine Kopie-Token (gleiches Symbol ≥ 3×) · Slippage ${R.slip||''} auf Kauf und Verkauf + 0,5 % Gebühr · Fill einen Zyklus später<br>Ausstieg: Stop-Loss ${R.stop_loss_pct} % · Verkauf bei +${R.tp_partial_pct} % (ganz) · Trailing −${R.trail_drop_pct} % vom Hoch · max. ${R.max_hold_min} Min · Rug (Liquidität/Crash) = fast Totalverlust · kein Wiederkauf (Mint und Name nur einmal)${R.cooldown_stop_count?`<br>Kaufpause: nach ${R.cooldown_stop_count} Stop-Exits (Stop-Loss/Rug-Wächter/Rug) innerhalb ${R.cooldown_window_min} Min ${R.cooldown_pause_min} Min keine neuen Käufe (offene Positionen laufen normal weiter)`:''}`}
+function rugWave(id,W){const el=$(id);if(!el)return;if(!W||W.exits==null){el.style.display='none';return}el.style.display='block';const b=W.bots||{},bp=k=>b[k]&&b[k].exits?`${k} ${b[k].rugs}/${b[k].exits}`:`${k} 0`;const pc=W.pct!=null?Math.round(W.pct)+' %':'–';el.innerHTML=(W.flag?'<b class="down">🌊 Rug-Welle!</b> ':'🌊 Rug-Anteil ')+`letzte ${W.hours} h (A+B): <b class="${W.flag?'down':''}">${W.rugs} von ${W.exits} Ausstiegen = ${pc}</b> (${bp('A')} · ${bp('B')}) · Welle ab über ${W.threshold_pct} % bei mind. ${W.min_exits} Ausstiegen · nur Anzeige, ändert keine Regel`}
+function renderSniperB(){const N=S&&S.sniper_b,card=$('snipercardb');if(!card)return;if(!N||N.balance==null){card.style.display='none';return}card.style.display='block';
+const st=N.stats||{},R=N.rules||{},A=N.account_stop||{},sb=N.start_balance||200,up=(N.pnl_usd||0)>=0;
+$('sbbal').textContent=usd(N.balance);$('sbstart').textContent=usd(sb);$('sbpnl').className=up?'up':'down';$('sbpnl').textContent=`${usd(N.pnl_usd||0)} (${pctDE(N.pnl_pct||0)})`;
+$('sbpnl2').textContent=`Cash ${usd(N.cash||0)} · realisiert ${usd(st.realized_usd||0)}`;
+$('sbbar').style.width=Math.max(0,Math.min(100,N.balance/sb*100/2))+'%';$('sbbar').style.background=up?'var(--g)':'var(--r)';
+const thr=A.threshold||sb/2;$('sbbarnote').textContent=`Balken: 0 → ${usd(sb*2)} · Start ${usd(sb)} bei 50 % · Konto-Stop bei ${usd(thr)} (dann keine neuen Käufe)`;
+const ban=$('sbban');if(A.triggered){ban.style.display='block';ban.innerHTML=`⛔ Konto-Stop aktiv – Sniper B kauft nichts mehr<small>Auslöser bei ${usd(A.equity||thr)} (Schwelle ${usd(thr)})</small>`}else if(N.cooldown&&N.cooldown.active){ban.style.display='block';ban.innerHTML=`⏸️ Kaufpause bis ${tD(N.cooldown.until)} – nach ${R.cooldown_stop_count||3} Stop-Exits in ${R.cooldown_window_min||60} Min<small>Offene Positionen werden normal weiter verwaltet</small>`}else ban.style.display='none';
+const O=N.open||[];$('sbk1').textContent=O.length+' / '+(R.max_open||5);$('sbk1v').textContent=(N.pending||[]).length?(N.pending.length+' im Kauf'):'je '+usd((R.stake_usd!=null?R.stake_usd:R.position_usd)||10);
+$('sbk2').textContent=(st.bought||0)+' / '+(st.sold||0);$('sbk2v').textContent=`${st.wins||0} ✓ · ${st.losses||0} ✗`;
+$('sbk3').innerHTML=`<span class="${(st.rugs||0)>0?'down':''}">${st.rugs||0}</span>`;$('sbk3v').textContent='Liq. weg/Crash';
+$('sbk4').textContent=(st.checked||0).toLocaleString('de-DE');$('sbk4v').textContent=`${st.passed||0} bestanden · ${st.watching||0} beobachtet`;
+const age=N.last_cycle?(Date.now()-new Date(N.last_cycle).getTime())/1000:null,sw=$('sbstale');
+if(age!=null&&age>240){sw.style.display='block';sw.textContent='Sniper-B-Daten sind '+Math.round(age/60)+' Min. alt – der Prozess von Sniper B hängt oder startet gerade neu (der Watchdog kümmert sich).'}else sw.style.display='none';
+rugWave('sbwave',N.rugwave);$('sumsb').textContent=`${usd(N.balance)} · ${pctDE(N.pnl_pct||0)}`;
+$('sbopen').innerHTML=O.length?O.map(p=>`<div class="item" style="padding:7px 0;align-items:flex-start"><div class="grow" style="min-width:0">${coinLink(p.symbol,p.token,'solana')} <span class="small" style="color:#f5c542">● offen${p.partial_done?' · ½ verkauft':''}</span><div class="small">Alter beim Kauf ${p.age_at_buy_min!=null?Math.round(p.age_at_buy_min)+' Min':'–'} · gekauft ${tD(p.opened)}</div><div class="small">Einstieg ${pfmt(p.entry_price)} → jetzt ${pfmt(p.price)}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b>${usd(p.value_usd||0)}</b><div class="small ${p.pnl_pct>=0?'up':'down'}">${pctDE(p.pnl_pct||0)}</div></div></div>`).join(''):'<div class="small">Keine offene Position – Sniper B wartet auf einen Kandidaten, der alle Filter besteht.</div>';
+const T=N.trades||[];$('sbtrades').innerHTML=T.length?T.map(x=>`<div class="item" style="padding:6px 0;align-items:flex-start"><div class="grow" style="min-width:0">${x.rug?'☠️ ':''}${coinLink(x.symbol,x.token,'solana')}${x.partial?' <span class="small">(Teilverkauf)</span>':''}<div class="small">${esc(x.reason||'')} · ${tD(x.t)} · ${x.hold_min!=null?Math.round(x.hold_min)+' Min':''}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b class="${x.pnl_usd>=0?'up':'down'}">${x.pnl_usd>=0?'+':'−'}${usd(Math.abs(x.pnl_usd||0))}</b><div class="small ${x.pnl_pct>=0?'up':'down'}">${pctDE(x.pnl_pct||0)}</div></div></div>`).join(''):'<div class="small">Noch keine Verkäufe.</div>';
+const rjf=([r,n])=>`<div class="row small" style="flex-wrap:nowrap"><span style="min-width:0;overflow-wrap:anywhere">${esc(r)}</span><b style="color:var(--t)">${(+n).toLocaleString('de-DE')}</b></div>`;const RJ=st.rejected_top||[],WT=st.watching_top||[];$('sbrej').innerHTML=`<div class="lbl" style="margin:4px 0 2px">Endgültig aussortiert</div>`+(RJ.length?RJ.map(rjf).join(''):'<div class="small">Noch nichts.</div>')+`<div class="lbl" style="margin:8px 0 2px">Gerade beobachtet (noch nicht bestanden)</div>`+(WT.length?WT.map(rjf).join(''):'<div class="small">–</div>');
+$('sbrules').innerHTML=`Einsatz aktuell ${usd(R.stake_usd!=null?R.stake_usd:R.position_usd||10)}${R.stake_boost_equity_usd?` · ab ${usd(R.stake_boost_equity_usd)} Guthaben ${usd(R.stake_boost_usd||20)} je Kauf, darunter ${usd(R.position_usd||10)} (seit 27.11.)`:''} · max. ${R.max_open||5} offen · Alter ${R.min_age_min}–${R.max_age_min} Min · Liquidität ab ${u0(R.min_liquidity_usd||0)} · Top-10-Holder ≤ ${R.max_top10_pct} % · RugCheck (Mint/Freeze aus, nichts Kritisches, LP gesperrt${R.pump_lp_exception===true?' – Ausnahme: Pump.fun-Absolventen, dort ist LP offen der Normalfall':(R.pump_lp_exception===false?' – OHNE Pump.fun-Ausnahme':'')}) ${R.min_holders?' · Halter ≥ '+R.min_holders:''}${R.max_liquidity_usd?' · Liquidität bis '+u0(R.max_liquidity_usd):''}${R.min_txns_h1_buys?' · Käufe (1h) ≥ '+R.min_txns_h1_buys:''} · keine Kopie-Token (gleiches Symbol ≥ 3×) · Slippage ${R.slip||''} auf Kauf und Verkauf + 0,5 % Gebühr · Fill einen Zyklus später<br>Ausstieg: Stop-Loss ${R.stop_loss_pct} % · ${(R.tp_partial_frac!=null&&R.tp_partial_frac<1)?`TP-Leiter: ${Math.round(R.tp_partial_frac*100)} % bei +${R.tp_partial_pct} %, Rest mit Trailing −${R.trail_drop_pct} % vom Hoch und max. ${R.max_hold_after_partial_min||R.max_hold_min} Min (seit 26.11.)`:`Verkauf bei +${R.tp_partial_pct} % (ganz) · Trailing −${R.trail_drop_pct} % vom Hoch`} · max. ${R.max_hold_min} Min ohne Teilverkauf · Rug (Liquidität/Crash) = fast Totalverlust · kein Wiederkauf (Mint und Name nur einmal)${R.cooldown_stop_count?`<br>Kaufpause: nach ${R.cooldown_stop_count} Stop-Exits (Stop-Loss/Rug-Wächter/Rug) innerhalb ${R.cooldown_window_min} Min ${R.cooldown_pause_min} Min keine neuen Käufe (offene Positionen laufen normal weiter)`:''}`}
+function render(){try{renderLive()}catch(e){}if(!S||!S.stats)return;const st=S.stats;
+$('bal').textContent=usd(S.equity??S.cash);const up=(S.pnl_usd||0)>=0;$('pnl').className=up?'up':'down';$('pnl').textContent=`${usd(S.pnl_usd||0)} (${pct(S.pnl_pct||0)}) seit Start`;
+const ts=S.published_at||S.last_cycle;$('upd').textContent='Stand: '+new Date(ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Europe/Berlin'})+' MEZ';const age=(Date.now()-new Date(ts).getTime())/1000;const eage=S.last_cycle?(Date.now()-new Date(S.last_cycle).getTime())/1000:0;
+if(age>180){$('stale').style.display='block';$('stale').textContent='Daten sind '+Math.round(age/60)+' Min. alt – der Rechner der Simulation ist vermutlich pausiert (oder der Publisher/die Verbindung hängt). Nach dem Aufwachen holt sie automatisch auf.'}
+else if(eage>210){$('stale').style.display='block';$('stale').textContent='Engine hängt: letzter abgeschlossener Zyklus vor '+Math.round(eage/60)+' Min. (Watchdog startet sie nach 3 Min. neu).'}
+else{$('stale').style.display='none'}
+$('bots').innerHTML=Object.keys(BN).map(k=>{const b=S.bots[k];return `<div class="bot"><b><span class="dot ${b.status}"></span>${BN[k]}</b><span>${ST[b.status]||b.status}</span></div>`}).join('');
+const m=(S.goal/S.start_balance);$('mult').textContent=m+'x';$('goal').textContent=`${usd(S.start_balance)} → ${usd(S.equity)} (Ziel ${usd(S.goal)})`;
+$('prog').style.width=Math.max(0,Math.min(100,(S.equity-S.start_balance)/(S.goal-S.start_balance)*100))+'%';
+
+const A=S.account_stop||{};const thr=S.account_stop_threshold;
+$('acline').innerHTML=thr!=null?`Konto-Stop: unter <b>${usd(thr)}</b> (${S.account_stop_pct}% vom Start) · Netto nach Exit-Kosten jetzt ${usd(S.equity_net??S.equity)}`:'Konto-Stop: aus';{const WW=(S.stats||{}).window_watch;if(WW&&WW.days){const dk=Object.keys(WW.days).sort();const td=dk.length?WW.days[dk[dk.length-1]]:{unique:0,scout_ok:0};$('acline').innerHTML+=`<br>Beobachtung${WW.active?'':' (beendet)'}: Coins 3–48 h alt mit 30–75k Liquidität – heute ${td.unique} (davon ${td.scout_ok} alle Scout-Regeln), seit ${dt1126(WW.started_at)} ${WW.unique_total} (${WW.scout_ok_total}) · nur Zählung, keine Kaufregel`}}
+if(A.triggered){$('acstop').style.display='block';$('acstop').innerHTML=`⛔ ${A.message||'GESTOPPT: Konto-Stop-Loss erreicht'}<small>Ausgelöst ${t(A.at)} bei Netto-Equity ${usd(A.equity_net_at_trigger)} (Schwelle ${usd(A.threshold)}). Alle ${A.positions_closed} Positionen verkauft, keine neuen Käufe bis zum manuellen Reset.</small>`}else{$('acstop').style.display='none'}
+const R=S.rules;const n0=v=>v.toLocaleString('de-DE',{maximumFractionDigits:0});const mio=v=>v>=1e6?n0(v/1e6)+' Mio.':n0(v);
+const ageMin=R.min_age_min>=60?Math.round(R.min_age_min/60)+' Std.':R.min_age_min+' Min.';
+$('rules').textContent=R?`Regeln: Liquidität $${mio(R.min_liquidity_usd)}–$${mio(R.max_liquidity_usd)} · Alter ${ageMin}–${R.max_age_h} Std. · Vol. 1h ≥ $${mio(R.min_vol_h1_usd)}${R.max_bs_ratio_h1?` · Kauf/Verkauf-Verhältnis 1h ≤ ${Number(R.max_bs_ratio_h1).toLocaleString('de-DE')}`:''} · Holder ≥ ${R.min_holders??'–'} · ${R.max_top10_holder_pct?`Top-10-Wallets max. ${R.max_top10_holder_pct} % · `:''}${R.bundle_max_pct?`Bundle max. ${R.bundle_max_pct} % (RugCheck-Insider-Netzwerke) · `:''}${R.funder_cluster_max_pct||R.creator_funded_max_pct?`Geldgeber-Check: gleicher SOL-Geldgeber max. ${R.funder_cluster_max_pct} %, vom Ersteller finanziert max. ${R.creator_funded_max_pct} % · `:''}TP +${R.take_profit_pct}% · SL ${R.stop_loss_pct}% · Trailing ab +${R.trail_activate_pct}% (−${R.trail_drop_pct}%) · max. ${R.max_open_positions} Positionen${R.pump_block_h1_pct||R.pump_block_h6_pct?` · Pump-Sperre >${R.pump_block_h1_pct}% / 1h oder >${R.pump_block_h6_pct}% / 6h+24h`:''}${R.liq_exit_frac?` · Liquiditäts-Notausgang unter ${Math.round(R.liq_exit_frac*100)}% vom Einstieg`:''}${R.stoploss_rebuy_block_h?` · kein Wiederkauf ${R.stoploss_rebuy_block_h} Std. nach Stop-Loss/Notausgang/Rug`:''}${R.partial_tp_pct?` · Teilverkauf Hälfte ab +${R.partial_tp_pct}%`:''}${R.creator_block_days?` · ${R.creator_block_days} Tage keine Coins vom selben Ersteller nach Stop-Loss/Notausgang/Rug, max. 1 Position je Ersteller`:''}${R.stale_price_exit_min?` · Verkauf bei veraltetem Preis (>${R.stale_price_exit_min} Min., Verlust ab ${R.stale_exit_loss_pct}%)`:''}${R.cycle_seconds?` · Scan alle ${R.cycle_seconds} s`:''}${R.fast_watch_s?` · Schnell-Check offener Positionen alle ${R.fast_watch_s} s`:''}${R.x_filter_enabled?(R.x_rule_mode==='bonus'?` · X nur Bonus (Kauf ohne Warten) · kein Kauf bei frischem X-Hype (> ${Math.round((R.x_max_share_1h??0.7)*100)}% der Posts in 1h)`:` · X-Buzz ≥ ${R.x_min_posts_1h} Posts/1h ${R.x_rule_mode==='or'?'oder':'und'} ≥ ${R.x_min_posts_24h}/24h`):''}`:'';
+const X=S.x_check;$('xline').textContent=X?`X-Check: ${X.enabled?'an':'aus'} · letzte Aktualisierung ${X.age_min!=null?(X.age_min<1?'vor <1 Min.':'vor '+Math.round(X.age_min)+' Min.'):'noch keine'}${X.stale?' (veraltet – keine Käufe)':''} · Warteschlange ${X.queue_size} · Watchlist ${X.watchlist_size}`:'';
+const killed=st.scout_killed;const share=st.pools_checked?Math.round(killed/st.pools_checked*100):0;
+$('scoutnote').textContent=`Scout hat ${st.pools_checked.toLocaleString('de-DE')} Pools geprüft, ${share}% vor dem Analyst aussortiert, Analyst hat ${st.analyst_killed} weitere verworfen, ${st.bought} gekauft.`;
+const h=S.equity_history||[];if(h.length>1){const v=h.map(x=>x.equity),mn=Math.min(...v,S.start_balance),mx=Math.max(...v,S.start_balance),rg=(mx-mn)||1;
+const pts=v.map((y,i)=>`${(i/(v.length-1)*500).toFixed(1)},${(112-(y-mn)/rg*104).toFixed(1)}`).join(' ');const by=(112-(S.start_balance-mn)/rg*104).toFixed(1);
+$('chart').innerHTML=`<line x1="0" x2="500" y1="${by}" y2="${by}" stroke="#444" stroke-dasharray="4 4"/><polyline fill="none" stroke="${up?'#3ddc84':'#ff5c5c'}" stroke-width="2" points="${pts}"/>`+h.map((x,i)=>x.deposit?`<line x1="${(i/(v.length-1)*500).toFixed(1)}" x2="${(i/(v.length-1)*500).toFixed(1)}" y1="0" y2="120" stroke="#f5c542" stroke-dasharray="3 3"/><text x="${Math.max(2,i/(v.length-1)*500-70).toFixed(1)}" y="12" fill="#f5c542" font-size="11">Einzahlung +$${x.deposit}</text>`:'').join('')}
+let html='';if(tab==='pos'){const ps=Object.values(S.positions);html=ps.length?ps.map(p=>`<div class="item">${logo(p)}<div class="grow"><b>${p.symbol}</b><div class="small ${p.pnl_pct>=0?'up':'down'}">${pct(p.pnl_pct)}</div></div><div class="r"><b>${usd(p.value_usd)}</b><div class="small">${fmtq(p.qty)} ${p.symbol}</div><div class="small">${xp(p.x)}</div></div></div>`).join(''):'<div class="small">Keine offenen Positionen – der Scout sucht weiter.</div>'}
+else if(tab==='watch'){const ws=Object.values(S.watchlist||{}).sort((a,b)=>b.added_ts-a.added_ts);html=ws.length?ws.map(w=>`<div class="item">${logo(w)}<div class="grow"><b>${w.symbol}</b><div class="small">${w.status||''} · seit ${t(w.added_at)}</div></div><div class="r small">${xp(w.x)}</div></div>`).join(''):'<div class="small">Watchlist leer – Kandidaten, die alle Prüfungen bestehen, warten hier auf den X-Check.</div>'}
+else if(tab==='trades'){html=S.trades.length?S.trades.map(x=>`<div class="item"><div class="logo">${x.side==='BUY'?'K':'V'}</div><div class="grow"><b>${x.side==='BUY'?'Kauf':'Verkauf'} ${x.symbol}</b><div class="small">${t(x.t)} · Slippage ${x.slippage_pct}%${x.reason?' · '+x.reason:''}</div></div><div class="r"><b>${usd(x.usd)}</b>${x.pnl_usd!=null?`<div class="small ${x.pnl_usd>=0?'up':'down'}">${usd(x.pnl_usd)} (${pct(x.pnl_pct)})</div>`:''}</div></div>`).join(''):'<div class="small">Noch keine Trades.</div>'}
+else{html=Object.keys(BN).map(k=>{const b=S.bots[k];return `<div class="item"><div class="logo">${BN[k][0]}</div><div class="grow"><b>${BN[k]}</b><div class="small">${b.last}</div></div><div class="small">${ST[b.status]||b.status}</div></div>`}).join('')+
+(()=>{const g={};Object.entries(st.kill_reasons||{}).forEach(([r,n])=>{const k=r.replace(/(Pump-Sperre):.*$/,'$1 (alle Werte)');g[k]=(g[k]||0)+n});const L=Object.entries(g).sort((a,b)=>b[1]-a[1]),f=([r,n])=>`<div class="row small" style="flex-wrap:nowrap"><span style="min-width:0;overflow-wrap:anywhere">${esc(r)}</span><b style="color:var(--t)">${n.toLocaleString('de-DE')}</b></div>`;return `<div class="lbl" style="margin:8px 0 3px">Aussortiert nach Grund</div>`+L.slice(0,10).map(f).join('')+(L.length>10?`<details class="sub"><summary>${L.length-10} weitere Gründe</summary>${L.slice(10).map(f).join('')}</details>`:'')})()}
+$('list').innerHTML=html;try{renderEvo()}catch(e){}try{renderSniper()}catch(e){console.error(e)}try{renderSniperB()}catch(e){console.error(e)}try{renderCopy()}catch(e){console.error(e)}try{renderCoins()}catch(e){console.error(e)}try{renderCurves()}catch(e){}
+$('events').innerHTML=(S.events||[]).slice(0,15).map(e=>`<div class="ev"><span class="small">${t(e.t)}</span> <span class="${e.kind==='sell'?(e.pnl_usd>=0?'up':'down'):''}">${e.text}</span></div>`).join('')||'<div class="small">Noch keine Meldungen.</div>'}
+async function load(){try{const r=await fetch('https://gist.githubusercontent.com/stefanderksen21-commits/29f841de4de18737d7f7917528c2b454/raw/state.json?t='+Date.now(),{cache:'no-store'});const d=await r.json();if(d&&d.stats){S=d;render()}}catch(e){}}
+document.querySelectorAll('.tab').forEach(el=>el.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));el.classList.add('on');tab=el.dataset.t;render()});
+const u0=v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('de-DE');
+function renderKpi(){if(!S||!S.stats)return;const st=S.stats,R=S.rules||{};const ps=Object.values(S.positions||{});
+const pv=ps.reduce((a,p)=>a+(p.value_usd||0),0);$('kpos').textContent=ps.length+(R.max_open_positions?' / '+R.max_open_positions:'');$('kposv').textContent=ps.length?u0(pv):'Cash '+u0(S.cash||0);
+const cl=(S.trades||[]).filter(x=>x.side!=='BUY'&&x.pnl_usd!=null),w=cl.filter(x=>x.pnl_usd>0).length;$('ktr').textContent=(st.bought||0)+' / '+(st.sold||0);$('ktrv').textContent=cl.length?`${Math.round(w/cl.length*100)} % im Plus`:'Kauf / Verkauf';
+const A=S.account_stop||{},thr=S.account_stop_threshold;if(A.triggered){$('kstop').innerHTML='<span class="down">⛔ aktiv</span>';$('kstopv').textContent='Schwelle '+usd(A.threshold||thr||0)}else if(thr!=null){const net=S.equity_net??S.equity;$('kstop').textContent=u0(thr);$('kstopv').innerHTML=`Puffer <span class="${net-thr>=0?'up':'down'}">${u0(net-thr)}</span>`}else{$('kstop').textContent='aus';$('kstopv').textContent=''}
+if($('kpinet'))$('kpinet').textContent=S.equity_net!=null?'netto '+usd(S.equity_net):'';
+const E=S.evo;if(E&&E.bots){$('kevo').textContent=u0(E.total_equity||0);$('kevov').textContent=`${E.alive} Bots · ✝ ${E.deaths}`}else{$('kevo').textContent='–';$('kevov').textContent=''}
+if($('sumziel'))$('sumziel').textContent=`Ziel ${usd(S.goal||0)} · ${Math.max(0,Math.min(100,Math.round((S.equity-S.start_balance)/((S.goal-S.start_balance)||1)*100)))} %`;
+const ev=S.events||[];if($('sumev'))$('sumev').textContent=ev.length?'zuletzt '+t(ev[0].t):'';
+const T=E&&E.trades;if($('sumco'))$('sumco').textContent=T&&T.coins?T.coins.length+' Coins':'';}
+document.querySelectorAll('details[data-k]').forEach(d=>{const k='dash_open_'+d.dataset.k;try{const v=localStorage.getItem(k);if(v!=null)d.open=v==='1'}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem(k,d.open?'1':'0')}catch(e){}})});
+function lastSym(list){if(!list||!list.length)return '';const x=list.find(t=>t&&t.side&&String(t.side).toUpperCase()!=='BUY')||list[0];return (x&&x.symbol)||'';}
+function winPct(st,trades){if(st&&st.wins!=null&&((st.wins||0)+(st.losses||0))>0)return Math.round(st.wins/(st.wins+st.losses)*100);const cl=(trades||[]).filter(x=>x&&x.side!=='BUY'&&x.pnl_usd!=null);if(!cl.length)return null;return Math.round(cl.filter(x=>x.pnl_usd>0).length/cl.length*100);}
+function figs(n,rate,last){const p=[];if(n!=null)p.push(n+' Trades');if(rate!=null)p.push(rate+' % im Plus');if(last)p.push('zuletzt '+last);return p.join(' · ');}
+function ampelOf(N){if(!N)return {cls:'stop',label:'Keine Daten'};const A=N.account_stop||{};if(A.triggered)return {cls:'stop',label:'Konto-Stop'};if(N.stop_criterion&&N.stop_criterion.buys_paused)return {cls:'pause',label:'Kaufpause (Stopp-Kriterium)'};if(N.cooldown&&N.cooldown.active)return {cls:'pause',label:'Kaufpause'};if(N.paused)return {cls:'pause',label:'Pausiert'};return {cls:'ok',label:'Läuft'};}
+function ovRow(id,name,sec,bal,pct,openN,amp){const el=$(id);if(!el)return;const up=pct==null?null:pct>=0;const pc=pct==null?'':pctDE(pct);el.innerHTML=`<div class="ov-name"><span class="ampel ${amp.cls}" title="${amp.label}"></span>${name}</div><div class="ov-open">${openN==null?'':(openN+' offen')}</div><div class="ov-bal">${bal!=null?usd(bal):'–'}</div><div class="ov-pct ${up===true?'up':up===false?'down':''}">${pc}</div>`;el.setAttribute('aria-label',`${name} ${amp.label}${bal!=null?', '+usd(bal):''}${pc?', '+pc:''}${openN!=null?', '+openN+' offen':''}`);}
+function evoOpen(E){if(!E)return 0;const T=E.trades||{};if(Array.isArray(T.open))return T.open.length;return (E.bots||[]).reduce((n,b)=>n+((b.open||[]).length),0);}
+function evoLast(E){const T=(E&&E.trades)||{};const rb=T.recent_buys||[];if(rb.length&&rb[0].symbol)return rb[0].symbol;const coins=(T.coins||[]).slice().sort((a,b)=>String(b.last||'').localeCompare(String(a.last||'')));return coins[0]&&coins[0].symbol||'';}
+function evoRate(E){const coins=((E&&E.trades)||{}).coins||[];if(!coins.length)return null;return Math.round(coins.filter(c=>(c.pnl_usd||0)>0).length/coins.length*100);}
+function evoStart(E){if(!E)return 0;return (E.bots||[]).reduce((a,b)=>a+(+b.start_money||0),0)||((E.rules||{}).start_money||0)*(E.alive||0);}
+function evoTrades(E){const st=(((E&&E.trades)||{}).coins||[]).reduce((n,c)=>n+(c.trades||0),0);if(st)return st;return (E.bots||[]).reduce((n,b)=>n+(b.closed_trades||0),0);}
+function jumpSec(id){const el=$(id);if(!el)return;if(el.style.display==='none')el.style.display='block';if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'});}
+function renderAlerts(){const box=$('alerts');if(!box||!S)return;const bits=[];
+const sn=S.sniper,sb=S.sniper_b,cp=S.copytrader;
+function stopMsg(N,name){const A=N&&N.account_stop;if(A&&A.triggered)bits.push(`<div class="alert stop">⛔ ${name}: Konto-Stop${A.message?' – '+esc(A.message):''}</div>`);}
+stopMsg(sn,'Sniper A');stopMsg(sb,'Sniper B');stopMsg(cp,'Copy-Trader');
+function pauseMsg(N,name){if(N&&N.cooldown&&N.cooldown.active){const until=N.cooldown.until?t(N.cooldown.until):'';bits.push(`<div class="alert pause">⏸️ ${name}: Kaufpause${until?' bis '+until:''}<small>Offene Positionen werden weiter verwaltet</small></div>`);}}
+pauseMsg(sn,'Sniper A');pauseMsg(sb,'Sniper B');if(cp&&cp.stop_criterion&&cp.stop_criterion.buys_paused)bits.push(`<div class="alert pause">⏸️ Copy-Trader: Kaufpause (Stopp-Kriterium, ${cp.stop_criterion.closed} Trades mit ${usd(cp.stop_criterion.pnl_usd)})<small>Offene Positionen werden weiter verwaltet</small></div>`);
+const W=(sn&&sn.rugwave)||(sb&&sb.rugwave);if(W&&W.flag){const pc=W.pct!=null?Math.round(W.pct)+' %':'–';bits.push(`<div class="alert wave">🌊 Rug-Welle: ${W.rugs} von ${W.exits} Ausstiegen in ${W.hours} h = ${pc}<small>Nur Anzeige, ändert keine Regel</small></div>`);}
+box.innerHTML=bits.join('');
+['snban','sbban','cpban'].forEach(id=>{const b=$(id);if(b)b.classList.toggle('pause',/Kaufpause/.test(b.textContent||''))});
+['snwave','sbwave'].forEach(id=>{const el=$(id);if(el)el.classList.toggle('wave-on',!!el.querySelector('.down'))});
+}
+function renderOverview(){if(!S)return;
+const main={equity:S.equity??S.cash,start:S.start_balance,pnl_pct:S.pnl_pct,paused:S.paused,account_stop:S.account_stop};
+const ps=Object.values(S.positions||{});
+ovRow('ov-main','Haupt-Bot','sec-main',main.equity,S.pnl_pct,ps.length,ampelOf(main));
+const E=S.evo,eStart=evoStart(E),eBal=E&&E.total_equity,ePct=(E&&eStart)?((eBal/eStart)-1)*100:null;
+ovRow('ov-evo','Evolution','sec-evo',eBal,ePct,E?evoOpen(E):null,ampelOf(E||null));
+const sn=S.sniper,sb=S.sniper_b,cp=S.copytrader;
+ovRow('ov-sn','Sniper A','snipercard',sn&&sn.balance,sn&&sn.pnl_pct,sn&&(sn.open||[]).length,ampelOf(sn));
+ovRow('ov-sb','Sniper B','snipercardb',sb&&sb.balance,sb&&sb.pnl_pct,sb&&(sb.open||[]).length,ampelOf(sb));
+ovRow('ov-cp','Copy-Trader','copycard',cp&&cp.balance,cp&&cp.pnl_pct,cp&&(cp.open||[]).length,ampelOf(cp));
+const parts=[{b:main.equity,s:S.start_balance},{b:eBal,s:eStart},{b:sn&&sn.balance,s:sn&&sn.start_balance},{b:sb&&sb.balance,s:sb&&sb.start_balance},{b:cp&&cp.balance,s:cp&&cp.start_balance}].filter(x=>x.b!=null&&x.s);
+const totB=parts.reduce((a,x)=>a+x.b,0),totS=parts.reduce((a,x)=>a+x.s,0);
+const totP=totS?((totB/totS)-1)*100:null;
+const tb=$('ov-total-bal'),tp=$('ov-total-pct');if(tb)tb.textContent=usd(totB);if(tp){tp.textContent=totP==null?'':pctDE(totP);tp.className='ov-pct '+(totP==null?'':totP>=0?'up':'down');}
+const st=S.stats||{};
+if($('sumziel')&&S)$('sumziel').textContent=`${usd(S.goal||0)} · ${Math.max(0,Math.min(100,Math.round((S.equity-S.start_balance)/((S.goal-S.start_balance)||1)*100)))} %`;
+if($('summain'))$('summain').textContent=figs(st.sold||st.bought,winPct(st,S.trades),lastSym(S.trades));
+if($('sumevo')&&E)$('sumevo').textContent=figs(evoTrades(E)||null,evoRate(E),evoLast(E));
+if(sn&&$('sumsn'))$('sumsn').textContent=figs((sn.stats||{}).sold||(sn.stats||{}).bought,winPct(sn.stats,sn.trades),lastSym(sn.trades));
+if(sb&&$('sumsb'))$('sumsb').textContent=figs((sb.stats||{}).sold||(sb.stats||{}).bought,winPct(sb.stats,sb.trades),lastSym(sb.trades));
+if(cp&&$('sumcp'))$('sumcp').textContent=figs((cp.stats||{}).sold||(cp.stats||{}).bought,winPct(cp.stats,cp.trades),lastSym(cp.trades));
+renderAlerts();
+}
+if(!$('overview')._bound){$('overview')._bound=1;document.querySelectorAll('.ov-row').forEach(el=>el.addEventListener('click',()=>jumpSec(el.dataset.sec)));}
+{const _render=render;render=function(){_render();try{renderKpi()}catch(e){console.error(e)}try{renderOverview()}catch(e){console.error(e)}}}
+/* Trichter (nur Anzeige) */
+const FNW={snfunnel:'w24',sbfunnel:'w24'};
+const nDE=n=>(n==null?'–':Number(n).toLocaleString('de-DE'));
+function fnRow(nm,v,max,col,title){const w=v>0&&max>0?Math.max(2,Math.log10(v+1)/Math.log10(max+1)*100):0;return `<div class="fn-row" title="${esc(title||'')}"><div class="nm">${nm}</div><div class="fn-bar"><i style="width:${w.toFixed(1)}%;background:${col}"></i></div><div class="v">${nDE(v)}</div></div>`}
+function renderFunnel(id,F){const el=$(id);if(!el)return;if(!F||!F.w24){el.style.display='none';return}el.style.display='block';
+const k=FNW[id]||'w24',W=F[k]||{},seen=W.seen||0,passed=W.passed||0,rsum=W.rejected||0;
+const wat=Math.max(0,Math.min(F.watching||0,seen-passed-rsum)),rej=Math.max(rsum,seen-passed-wat),gap=Math.max(0,rej-rsum),tDf=x=>tD(x).replace('..','.');
+const O=W.outcomes||{},oc=[['Plus','var(--g)','✅'],['Minus','var(--a)','➖'],['Stop-Loss','var(--r)','🛑'],['Rug','var(--r)','☠️'],['Rug-Wächter','var(--a)','🐕']];
+const sold=Object.values(O).reduce((a,b)=>a+b,0),max=Math.max(seen,1);
+const tg=`<div class="fn-tg" role="group" aria-label="Zeitraum"><button type="button" data-fn="${id}" data-w="w24" class="${k==='w24'?'on':''}">24 h</button><button type="button" data-fn="${id}" data-w="reset" class="${k==='reset'?'on':''}">seit Reset</button></div>`;
+let h=`<div class="fn-h"><div><div class="lbl">🔎 Trichter</div><div class="small">${k==='w24'?(W.complete?'letzte 24 h':'seit '+tDf(W.from)+' (24 h füllen sich noch)'):'seit Reset '+tDf(W.from)}</div></div>${tg}</div>`;
+h+=fnRow('Gesehen',seen,max,'#7aa2ff','Coins, die die eigentliche Prüfung erreicht haben (Alter passt, DexScreener-Daten vorhanden)');
+h+=fnRow('Aussortiert',rej,max,'var(--r)','an einem Filter gescheitert');
+h+=fnRow('Bestanden',passed,max,'var(--a)','alle Filter bestanden → Kaufsignal');
+h+=fnRow('Gekauft',W.bought||0,max,'var(--g)','tatsächlich gekauft (Fill im nächsten Zyklus)');
+h+=fnRow('Ergebnis',sold,max,'#c084fc','davon schon verkauft');
+h+=`<div class="fn-out">${oc.filter(o=>O[o[0]]).map(o=>`<span>${o[2]} ${o[0]} <b>${nDE(O[o[0]])}</b></span>`).join('')||'<span class="small">noch kein Verkauf</span>'}${F.open?`<span>● offen <b>${F.open}</b></span>`:''}${W.aborted?`<span class="small">⏹ vor Kauf abgebrochen ${nDE(W.aborted)}</span>`:''}</div>`;
+const R=(W.rej_top||[]).slice(0,5);
+if(R.length){h+=`<div class="fn-rs"><div class="small" style="margin-bottom:2px">Häufigste Gründe fürs Aussortieren</div>${R.map(r=>`<div class="it"><span>${esc(r[0].replace('(Nh)','(1h)'))}</span><span>${nDE(r[1])}</span></div>`).join('')}${W.rej_other?`<div class="it"><span class="small">andere Gründe</span><span class="small">${nDE(W.rej_other)}</span></div>`:''}${gap?`<div class="it"><span class="small">ohne Endgrund (Neustart/Überlauf)</span><span class="small">${nDE(gap)}</span></div>`:''}</div>`}
+const rc=W.rc||{};
+h+=`<div class="fn-rc">🛡️ <b>Rugs vermieden (Stichprobe):</b> ${rc.checked?`${nDE(rc.rugged)} von ${nDE(rc.checked)} nachgeprüften Aussortierten waren 1 h später gerugged (${Math.round(rc.rugged/rc.checked*100)} %)`:'noch keine Nachprüfung – erste Werte ca. 1 h nach Start'}${k==='reset'&&rc.since?` · gemessen erst seit ${tDf(rc.since)}`:''}<div class="small">Nachgeprüft werden nur Coins, die kaufbar gewesen wären (nicht „Liquidität zu niedrig“ / exotische Quote). Gerugged = Paar weg, Liquidität &lt; 20 % oder Kurs &lt; 10 %. ${F.rc_queue?nDE(F.rc_queue)+' warten auf Nachprüfung. ':''}Balken logarithmisch · ${nDE(F.watching)} gerade beobachtet (noch ohne Urteil) · nur Anzeige, ändert keine Regel.</div></div>`;
+el.innerHTML=h;}
+function renderFunnels(){if(!S)return;renderFunnel('snfunnel',S.sniper&&S.sniper.funnel);renderFunnel('sbfunnel',S.sniper_b&&S.sniper_b.funnel)}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fn]');if(!b)return;e.preventDefault();e.stopPropagation();FNW[b.dataset.fn]=b.dataset.w;renderFunnels()});
+{const _r2=render;render=function(){_r2();try{renderFunnels()}catch(e){console.error(e)}}}
+load();setInterval(load,30000);setInterval(render,15000);
+</script></body></html>
