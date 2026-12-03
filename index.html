@@ -254,6 +254,7 @@ th{color:var(--t2);font-weight:650;font-size:11px}
   <button type="button" class="ov-row" id="ov-sb" data-sec="snipercardb"></button>
   <button type="button" class="ov-row" id="ov-cp" data-sec="copycard"></button>
   <button type="button" class="ov-row" id="ov-lab" data-sec="sec-lab"></button>
+  <button type="button" class="ov-row" id="ov-obs" data-sec="sec-obs"></button>
 </div>
 <p class="hint">Tippe auf eine Zeile für die Details.</p>
 
@@ -312,6 +313,9 @@ th{color:var(--t2);font-weight:650;font-size:11px}
 <details class="sec" data-k="bot-lab" id="sec-lab" style="display:none"><summary><span class="sec-name">Labor (Sniper-Tests)</span><span class="small" id="sumlab"></span></summary><div class="in">
 <div class="small" style="margin-bottom:8px;line-height:1.5">Fünf Test-Sniper mit je $200 Spielgeld, gestartet am 01.12. Sie testen jeweils eine einzelne Regeländerung gegenüber Sniper A. Alles Simulation, kein echtes Geld. Die Labor-Konten zählen nicht in die Gesamtsumme oben.</div>
 <div id="labcards"></div></div></details>
+<details class="sec" data-k="bot-obs" id="sec-obs" style="display:none"><summary><span class="sec-name">Beobachter (nur Daten, kein Handel)</span><span class="small" id="sumobs"></span></summary><div class="in">
+<div class="small" style="margin-bottom:8px;line-height:1.5">Drei Beobachter seit 03.12., nur Daten, keine Regeländerung an den Bots. Der Survivor hat ein eigenes Spielgeld-Konto ($200, Ziel mindestens 150 Trades). Die anderen zwei zeichnen nur auf: Kursverläufe des Haupt-Bots und Migrationen von pump.fun zu PumpSwap. Zählt nicht in die Gesamtsumme oben.</div>
+<div id="obscards"></div></div></details>
 <details class="sec" data-k="bot-evo" id="sec-evo"><summary><span class="sec-name">Evolution</span><span class="small" id="sumevo"></span></summary><div class="in"><div class="card" id="evocard" style="display:none"><div id="evosum"></div><div class="small" id="evobest" style="margin-top:4px"></div>
 <div id="labnow" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><div class="lbl">Gerade gekauft / offen im Labor</div><div id="labopen"></div><div class="lbl" style="margin-top:10px">Letzte Labor-Käufe</div><div id="labbuys"></div></div>
 <div id="lab" style="display:none;margin-top:6px"><div class="small" id="labhead"></div><div class="scroll" id="labrows" style="margin-top:4px"></div><div class="small" id="labki" style="margin-top:6px"></div><div class="small" id="labnote" style="margin-top:6px"></div></div>
@@ -509,15 +513,15 @@ $('sbbal').textContent=usd(N.balance);$('sbstart').textContent=usd(sb);$('sbpnl'
 $('sbpnl2').textContent=`Cash ${usd(N.cash||0)} · realisiert ${usd(st.realized_usd||0)}`;
 $('sbbar').style.width=Math.max(0,Math.min(100,N.balance/sb*100/2))+'%';$('sbbar').style.background=up?'var(--g)':'var(--r)';
 const thr=A.threshold||sb/2;$('sbbarnote').textContent=`Balken: 0 → ${usd(sb*2)} · Start ${usd(sb)} bei 50 % · Konto-Stop bei ${usd(thr)} (dann keine neuen Käufe)`;
-const ban=$('sbban');if(A.triggered){ban.style.display='block';ban.innerHTML=`⛔ Konto-Stop aktiv – Sniper B kauft nichts mehr<small>Auslöser bei ${usd(A.equity||thr)} (Schwelle ${usd(thr)})</small>`}else if(N.cooldown&&N.cooldown.active){ban.style.display='block';ban.innerHTML=`⏸️ Kaufpause bis ${tD(N.cooldown.until)} – nach ${R.cooldown_stop_count||3} Stop-Exits in ${R.cooldown_window_min||60} Min<small>Offene Positionen werden normal weiter verwaltet</small>`}else ban.style.display='none';
+const off=!!(N.disabled||(S&&S.sniper_b_disabled));const ban=$('sbban');if(off){ban.style.display='block';ban.classList.remove('pause');ban.innerHTML=`⛔ aus (dauerhaft) seit 03.12. 20:55 MEZ – der Prozess ist beendet<small>Konto und Daten bleiben erhalten (${usd(N.balance||0)}). Kein automatischer Neustart.</small>`}else if(A.triggered){ban.style.display='block';ban.innerHTML=`⛔ Konto-Stop aktiv – Sniper B kauft nichts mehr<small>Auslöser bei ${usd(A.equity||thr)} (Schwelle ${usd(thr)})</small>`}else if(N.cooldown&&N.cooldown.active){ban.style.display='block';ban.innerHTML=`⏸️ Kaufpause bis ${tD(N.cooldown.until)} – nach ${R.cooldown_stop_count||3} Stop-Exits in ${R.cooldown_window_min||60} Min<small>Offene Positionen werden normal weiter verwaltet</small>`}else ban.style.display='none';
 const O=N.open||[];$('sbk1').textContent=O.length+' / '+(R.max_open||5);$('sbk1v').textContent=(N.pending||[]).length?(N.pending.length+' im Kauf'):'je '+usd((R.stake_usd!=null?R.stake_usd:R.position_usd)||10);
 $('sbk2').textContent=(st.bought||0)+' / '+(st.sold||0);$('sbk2v').textContent=`${st.wins||0} ✓ · ${st.losses||0} ✗`;
 $('sbk3').innerHTML=`<span class="${(st.rugs||0)>0?'down':''}">${st.rugs||0}</span>`;$('sbk3v').textContent='Liq. weg/Crash';
 $('sbk4').textContent=(st.checked||0).toLocaleString('de-DE');$('sbk4v').textContent=`${st.passed||0} bestanden · ${st.watching||0} beobachtet`;
 const age=N.last_cycle?(Date.now()-new Date(N.last_cycle).getTime())/1000:null,sw=$('sbstale');
-if(age!=null&&age>240){sw.style.display='block';sw.textContent='Sniper-B-Daten sind '+Math.round(age/60)+' Min. alt – der Prozess von Sniper B hängt oder startet gerade neu (der Watchdog kümmert sich).'}else sw.style.display='none';
-rugWave('sbwave',N.rugwave);$('sumsb').textContent=`${usd(N.balance)} · ${pctDE(N.pnl_pct||0)}`;
-$('sbopen').innerHTML=O.length?O.map(p=>`<div class="item" style="padding:7px 0;align-items:flex-start"><div class="grow" style="min-width:0">${coinLink(p.symbol,p.token,'solana')} <span class="small" style="color:#f5c542">● offen${p.partial_done?' · ½ verkauft':''}</span><div class="small">Alter beim Kauf ${p.age_at_buy_min!=null?Math.round(p.age_at_buy_min)+' Min':'–'} · gekauft ${tD(p.opened)}</div><div class="small">Einstieg ${pfmt(p.entry_price)} → jetzt ${pfmt(p.price)}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b>${usd(p.value_usd||0)}</b><div class="small ${p.pnl_pct>=0?'up':'down'}">${pctDE(p.pnl_pct||0)}</div></div></div>`).join(''):'<div class="small">Keine offene Position – Sniper B wartet auf einen Kandidaten, der alle Filter besteht.</div>';
+if(!off&&age!=null&&age>240){sw.style.display='block';sw.textContent='Sniper-B-Daten sind '+Math.round(age/60)+' Min. alt – der Prozess von Sniper B hängt oder startet gerade neu (der Watchdog kümmert sich).'}else sw.style.display='none';
+rugWave('sbwave',N.rugwave);$('sumsb').textContent=off?`aus (dauerhaft) · ${usd(N.balance)} · ${pctDE(N.pnl_pct||0)}`:`${usd(N.balance)} · ${pctDE(N.pnl_pct||0)}`;
+$('sbopen').innerHTML=O.length?O.map(p=>`<div class="item" style="padding:7px 0;align-items:flex-start"><div class="grow" style="min-width:0">${coinLink(p.symbol,p.token,'solana')} <span class="small" style="color:#f5c542">● offen${p.partial_done?' · ½ verkauft':''}</span><div class="small">Alter beim Kauf ${p.age_at_buy_min!=null?Math.round(p.age_at_buy_min)+' Min':'–'} · gekauft ${tD(p.opened)}</div><div class="small">Einstieg ${pfmt(p.entry_price)} → jetzt ${pfmt(p.price)}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b>${usd(p.value_usd||0)}</b><div class="small ${p.pnl_pct>=0?'up':'down'}">${pctDE(p.pnl_pct||0)}</div></div></div>`).join(''):(off?'<div class="small">Keine offene Position – Sniper B ist aus (dauerhaft).</div>':'<div class="small">Keine offene Position – Sniper B wartet auf einen Kandidaten, der alle Filter besteht.</div>');
 const T=N.trades||[];$('sbtrades').innerHTML=T.length?T.map(x=>`<div class="item" style="padding:6px 0;align-items:flex-start"><div class="grow" style="min-width:0">${x.rug?'☠️ ':''}${coinLink(x.symbol,x.token,'solana')}${x.partial?' <span class="small">(Teilverkauf)</span>':''}<div class="small">${esc(x.reason||'')} · ${tD(x.t)} · ${x.hold_min!=null?Math.round(x.hold_min)+' Min':''}</div></div><div class="r" style="text-align:right;white-space:nowrap"><b class="${x.pnl_usd>=0?'up':'down'}">${x.pnl_usd>=0?'+':'−'}${usd(Math.abs(x.pnl_usd||0))}</b><div class="small ${x.pnl_pct>=0?'up':'down'}">${pctDE(x.pnl_pct||0)}</div></div></div>`).join(''):'<div class="small">Noch keine Verkäufe.</div>';
 const rjf=([r,n])=>`<div class="row small" style="flex-wrap:nowrap"><span style="min-width:0;overflow-wrap:anywhere">${esc(r)}</span><b style="color:var(--t)">${(+n).toLocaleString('de-DE')}</b></div>`;const RJ=st.rejected_top||[],WT=st.watching_top||[];$('sbrej').innerHTML=`<div class="lbl" style="margin:4px 0 2px">Endgültig aussortiert</div>`+(RJ.length?RJ.map(rjf).join(''):'<div class="small">Noch nichts.</div>')+`<div class="lbl" style="margin:8px 0 2px">Gerade beobachtet (noch nicht bestanden)</div>`+(WT.length?WT.map(rjf).join(''):'<div class="small">–</div>');
 $('sbrules').innerHTML=`Einsatz aktuell ${usd(R.stake_usd!=null?R.stake_usd:R.position_usd||10)}${R.stake_boost_equity_usd?` · ab ${usd(R.stake_boost_equity_usd)} Guthaben ${usd(R.stake_boost_usd||20)} je Kauf, darunter ${usd(R.position_usd||10)} (seit 27.11.)`:''} · max. ${R.max_open||5} offen · Alter ${R.min_age_min}–${R.max_age_min} Min · Liquidität ab ${u0(R.min_liquidity_usd||0)} · Top-10-Holder ≤ ${R.max_top10_pct} % · RugCheck (Mint/Freeze aus, nichts Kritisches, LP gesperrt${R.pump_lp_exception===true?' – Ausnahme: Pump.fun-Absolventen, dort ist LP offen der Normalfall':(R.pump_lp_exception===false?' – OHNE Pump.fun-Ausnahme':'')}) ${R.min_holders?' · Halter ≥ '+R.min_holders:''}${R.max_liquidity_usd?' · Liquidität bis '+u0(R.max_liquidity_usd):''}${R.min_txns_h1_buys?' · Käufe (1h) ≥ '+R.min_txns_h1_buys:''} · keine Kopie-Token (gleiches Symbol ≥ 3×) · Slippage ${R.slip||''} auf Kauf und Verkauf + 0,5 % Gebühr · Fill einen Zyklus später<br>Ausstieg: Stop-Loss ${R.stop_loss_pct} % · ${(R.tp_partial_frac!=null&&R.tp_partial_frac<1)?`TP-Leiter: ${Math.round(R.tp_partial_frac*100)} % bei +${R.tp_partial_pct} %, Rest mit Trailing −${R.trail_drop_pct} % vom Hoch und max. ${R.max_hold_after_partial_min||R.max_hold_min} Min (seit 26.11.)`:`Verkauf bei +${R.tp_partial_pct} % (ganz) · Trailing −${R.trail_drop_pct} % vom Hoch`} · max. ${R.max_hold_min} Min ohne Teilverkauf · Rug (Liquidität/Crash) = fast Totalverlust · kein Wiederkauf (Mint und Name nur einmal)${R.cooldown_stop_count?`<br>Kaufpause: nach ${R.cooldown_stop_count} Stop-Exits (Stop-Loss/Rug-Wächter/Rug) innerhalb ${R.cooldown_window_min} Min ${R.cooldown_pause_min} Min keine neuen Käufe (offene Positionen laufen normal weiter)`:''}`}
@@ -577,9 +581,9 @@ function jumpSec(id){const el=$(id);if(!el)return;if(el.style.display==='none')e
 function renderAlerts(){const box=$('alerts');if(!box||!S)return;const bits=[];
 const sn=S.sniper,sb=S.sniper_b,cp=S.copytrader;
 function stopMsg(N,name){const A=N&&N.account_stop;if(A&&A.triggered)bits.push(`<div class="alert stop">⛔ ${name}: Konto-Stop${A.message?' – '+esc(A.message):''}</div>`);}
-stopMsg(sn,'Sniper A');stopMsg(sb,'Sniper B');stopMsg(cp,'Copy-Trader');
+stopMsg(sn,'Sniper A');if(S.sniper_b_disabled||(sb&&sb.disabled)){bits.push('<div class="alert stop">⛔ Sniper B: aus (dauerhaft) seit 03.12. 20:55 MEZ<small>Konto und Daten bleiben erhalten. Kein automatischer Neustart.</small></div>')}else stopMsg(sb,'Sniper B');stopMsg(cp,'Copy-Trader');
 function pauseMsg(N,name){if(N&&N.cooldown&&N.cooldown.active){const until=N.cooldown.until?t(N.cooldown.until):'';bits.push(`<div class="alert pause">⏸️ ${name}: Kaufpause${until?' bis '+until:''}<small>Offene Positionen werden weiter verwaltet</small></div>`);}}
-pauseMsg(sn,'Sniper A');pauseMsg(sb,'Sniper B');if(cp&&cp.stop_criterion&&cp.stop_criterion.buys_paused)bits.push(`<div class="alert pause">⏸️ Copy-Trader: Kaufpause (Stopp-Kriterium, ${cp.stop_criterion.closed} Trades mit ${usd(cp.stop_criterion.pnl_usd)})<small>Offene Positionen werden weiter verwaltet</small></div>`);
+pauseMsg(sn,'Sniper A');if(!(S.sniper_b_disabled||(sb&&sb.disabled)))pauseMsg(sb,'Sniper B');if(cp&&cp.stop_criterion&&cp.stop_criterion.buys_paused)bits.push(`<div class="alert pause">⏸️ Copy-Trader: Kaufpause (Stopp-Kriterium, ${cp.stop_criterion.closed} Trades mit ${usd(cp.stop_criterion.pnl_usd)})<small>Offene Positionen werden weiter verwaltet</small></div>`);
 const W=(sn&&sn.rugwave)||(sb&&sb.rugwave);if(W&&W.flag){const pc=W.pct!=null?Math.round(W.pct)+' %':'–';bits.push(`<div class="alert wave">🌊 Rug-Welle: ${W.rugs} von ${W.exits} Ausstiegen in ${W.hours} h = ${pc}<small>Nur Anzeige, ändert keine Regel</small></div>`);}
 box.innerHTML=bits.join('');
 ['snban','sbban','cpban'].forEach(id=>{const b=$(id);if(b)b.classList.toggle('pause',/Kaufpause/.test(b.textContent||''))});
@@ -593,7 +597,7 @@ const E=S.evo,eStart=evoStart(E),eBal=E&&E.total_equity,ePct=(E&&eStart)?((eBal/
 ovRow('ov-evo',E&&E.paused?'Evolution (alt, pausiert)':'Evolution','sec-evo',eBal,ePct,E?evoOpen(E):null,ampelOf(E||null));
 const sn=S.sniper,sb=S.sniper_b,cp=S.copytrader;
 ovRow('ov-sn','Sniper A','snipercard',sn&&sn.balance,sn&&sn.pnl_pct,sn&&(sn.open||[]).length,ampelOf(sn));
-ovRow('ov-sb','Sniper B','snipercardb',sb&&sb.balance,sb&&sb.pnl_pct,sb&&(sb.open||[]).length,ampelOf(sb));
+ovRow('ov-sb','Sniper B','snipercardb',sb&&sb.balance,sb&&sb.pnl_pct,sb&&(sb.open||[]).length,(S.sniper_b_disabled||(sb&&sb.disabled))?{cls:'stop',label:'aus (dauerhaft)'}:ampelOf(sb));
 ovRow('ov-cp','Copy-Trader','copycard',cp&&cp.balance,cp&&cp.pnl_pct,cp&&(cp.open||[]).length,ampelOf(cp));
 const parts=[{b:main.equity,s:S.start_balance},{b:eBal,s:eStart},{b:sn&&sn.balance,s:sn&&sn.start_balance},{b:sb&&sb.balance,s:sb&&sb.start_balance},{b:cp&&cp.balance,s:cp&&cp.start_balance}].filter(x=>x.b!=null&&x.s);
 const totB=parts.reduce((a,x)=>a+x.b,0),totS=parts.reduce((a,x)=>a+x.s,0);
@@ -656,9 +660,37 @@ function renderMainRules(){const el=$('mainrules');if(!el||!S)return;const R=S.r
 if(R.max_position_usd!=null)bits.push(`Einsatz pro Trade <b>${usd(R.max_position_usd)}</b> (vorher $40, seit 01.12.)`);
 if(B&&B.enabled)bits.push(`Kaufpause <b>${B.start_h}–${B.end_h} Uhr</b> – ${B.active?'<b style="color:var(--a)">jetzt aktiv</b>':'jetzt nicht aktiv'} (Verkäufe und Stop-Loss laufen weiter)`);
 el.innerHTML=bits.join('<br>');}
-{const _r3=render;render=function(){_r3();try{renderLabs()}catch(e){console.error(e)}try{renderMainRules()}catch(e){console.error(e)}try{renderLabOv()}catch(e){console.error(e)}}}
+{const _r3=render;render=function(){_r3();try{renderLabs()}catch(e){console.error(e)}try{renderMainRules()}catch(e){console.error(e)}try{renderLabOv()}catch(e){console.error(e)}try{renderObservers()}catch(e){console.error(e)}try{renderObsOv()}catch(e){console.error(e)}}}
 function renderLabOv(){const Ls=(S&&S.labs)||[];const row=$('ov-lab');if(!row)return;if(!Ls.length){row.style.display='none';return}row.style.display='';
 const bal=Ls.reduce((a,L)=>a+(L.balance||0),0),st=Ls.reduce((a,L)=>a+(L.start_balance||200),0),op=Ls.reduce((a,L)=>a+(L.open_n||0),0);
 ovRow('ov-lab','Labor (5 Tests)','sec-lab',bal,st?((bal/st)-1)*100:null,op,{cls:Ls.some(L=>L.account_stop)?'stop':'ok',label:'Läuft'});}
+function renderObsOv(){const O=S&&S.observers,row=$('ov-obs');if(!row)return;if(!O){row.style.display='none';return}row.style.display='';
+const sv=O.survivor||{},eq=sv.equity,pct=sv.pnl_pct,op=sv.open,mig=O.migration||{},pp=O.pricepath||{};
+const bits=[];if(mig.migrations!=null)bits.push(mig.migrations+' Migrationen');if(pp.rows!=null)bits.push(pp.rows+' Kurszeilen');
+ovRow('ov-obs','Beobachter','sec-obs',eq,pct,op,{cls:'ok',label:'nur Daten'});
+if(bits.length){const openEl=row.querySelector('.ov-open');if(openEl)openEl.textContent=(op?op+' offen · ':'')+bits[0];}
+}
+function renderObservers(){const sec=$('sec-obs');if(!sec)return;const O=S&&S.observers;if(!O){sec.style.display='none';return}sec.style.display='block';
+const sv=O.survivor||null,pp=O.pricepath||null,mg=O.migration||null;
+const sum=[];if(sv)sum.push('Survivor '+usd(sv.equity));if(mg&&mg.migrations!=null)sum.push(mg.migrations+' Migrationen');if($('sumobs'))$('sumobs').textContent=sum.join(' · ');
+function card(title,body){return `<div class="labcard"><b style="font-size:13px">${esc(title)}</b>${body}</div>`}
+const parts=[];
+if(sv){const wr=sv.win_rate!=null?sv.win_rate+' % im Plus':'noch keine Trefferquote';
+const col=(sv.pnl_usd||0)>=0?'var(--g)':'var(--r)';
+parts.push(card('Survivor-Beobachter (Papierkonto)',
+`<div style="display:flex;justify-content:space-between;align-items:baseline;margin:4px 0"><span style="font-size:22px;font-weight:730;font-variant-numeric:tabular-nums">${usd(sv.equity)}</span><span style="color:${col};font-weight:650;font-variant-numeric:tabular-nums">${(sv.pnl_usd||0)>=0?'+':''}${usd(sv.pnl_usd||0)} · ${pctDE(sv.pnl_pct||0)}</span></div>
+<div class="small">Start ${usd(sv.start_balance||200)} · ${sv.trades||0} Trades${sv.win_rate!=null?' · '+wr:''} · ${sv.open||0} offen · ${sv.tracked||0} Coins beobachtet · Ziel ${sv.target_trades||150} Trades</div>
+<div class="chips"><span class="chip">nur Daten, eigener Paper-Trade</span></div>
+<div class="small" style="margin-top:6px">${sv.trades? 'Gekauft '+ (sv.bought||0) +', Signale '+(sv.signals||0)+', Rugs '+(sv.rugs||0)+'.':'Noch keine Trades – sammelt erst Coins. Bis 150 Trades dauert es eher Wochen als Tage.'}</div>`));}
+if(pp){parts.push(card('Kursverlauf Haupt-Bot',
+`<div class="small" style="margin-top:6px;line-height:1.5">${pp.rows? (pp.rows+' Zeilen zu '+ (pp.positions||0) +' Positionen'+(pp.updated?' · zuletzt '+tD(pp.updated):'')) :'Noch keine Zeilen – die Aufzeichnung startet mit dem nächsten Kauf des Haupt-Bots.'}${pp.updated&&!pp.rows?' Stand '+tD(pp.updated)+'.':''}</div>
+<div class="chips"><span class="chip">nur Logging, kein Handel</span></div>`));}
+if(mg){const pctC=mg.collapsed_50_60min_pct, nC=mg.collapsed_50_60min, nOf=mg.collapsed_50_60min_of;
+const drop=(nC!=null&&nOf)?`${nC} von ${nOf} bereits −50 % oder mehr innerhalb von 60 Min${pctC!=null?' ('+String(pctC).replace('.',',')+' %)':''}${mg.completed_60min? ' · davon '+mg.completed_60min+' mit voller Stunde, '+ (mg.collapsed_50_of_completed||0)+' eingebrochen': ' · die volle Stunde ist bei den meisten noch nicht um'}.`:'Noch zu wenig Kursdaten für die −50 %-Quote.';
+parts.push(card('Migrations-Beobachter',
+`<div class="small" style="margin-top:6px;line-height:1.5">${mg.migrations||0} Migrationen gesehen${mg.tracking!=null?' · '+mg.tracking+' werden gerade eine Stunde lang verfolgt':''}${mg.samples!=null?' · '+Number(mg.samples).toLocaleString('de-DE')+' Kursproben':''}${mg.last_event?' · zuletzt '+tD(mg.last_event):''}.</div>
+<div class="small" style="margin-top:4px;line-height:1.5">${drop}</div>
+<div class="chips"><span class="chip">nur Beobachtung, kein Handel</span></div>`));}
+$('obscards').innerHTML=parts.join('')||'<div class="small">Noch keine Beobachter-Daten.</div>';}
 load();setInterval(load,30000);setInterval(render,15000);
 </script></body></html>
