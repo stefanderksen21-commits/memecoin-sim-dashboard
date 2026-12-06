@@ -646,6 +646,8 @@ function labChips(L){const c=[];const B=L.buy_pause||{};
 if(B.enabled)c.push(B.active?`<span class="chip warn">⏸ Zeitpause aktiv (${labPauseTxt(B)})</span>`:`<span class="chip">🕐 ${labPauseTxt(B)} · Zeitfenster offen</span>`);else c.push('<span class="chip">🕐 keine Zeitpause</span>');
 if(L.cooldown&&L.cooldown.active)c.push(`<span class="chip warn">⏸ Kaufpause nach Stop-Serie${L.cooldown.until?' bis '+t(L.cooldown.until):''}</span>`);
 if(L.account_stop)c.push('<span class="chip bad">⛔ Konto-Stop</span>');
+if(L.disabled)c.push('<span class="chip bad">⛔ aus (dauerhaft) seit 06.12. 12:18 MEZ</span>');
+if(L.feeflag_block)c.push(`<span class="chip ok">🧾 Gebühren-Filter aktiv (ab 06.12.) · ${L.feeflag_blocked||0} Coins gesperrt</span>`);
 const R=L.rug_brake;if(R){const on=R.active;c.push(`<span class="chip ${on?'warn':''}">🛞 Rug-Bremse ${on?'AN – kauft nicht':'AUS'} · Rate ${R.rate_pct!=null?Math.round(R.rate_pct)+' %':'–'} (${R.rugs!=null?R.rugs:'–'} von ${R.n!=null?R.n:'–'} letzten Ausstiegen)</span>`);}
 return c.join('');}
 function renderLabs(){const sec=$('sec-lab');if(!sec)return;const Ls=(S&&S.labs)||[];if(!Ls.length){sec.style.display='none';return}sec.style.display='block';
@@ -654,16 +656,17 @@ $('labcards').innerHTML=Ls.map(L=>{const up=(L.pnl_usd||0)>=0,col=up?'var(--g)':
 const tr=(L.trades||[]).map(x=>`<span style="white-space:nowrap">${esc(x.symbol||'?')} <b style="color:${(x.pnl_usd||0)>=0?'var(--g)':'var(--r)'}">${usd(x.pnl_usd||0)}</b>${x.rug?' ☠️':''}</span>`).join(' · ');
 return `<div class="labcard"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>${esc(L.label)}</b><span class="small">seit ${new Date(L.started_at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})}</span></div>
 <div style="display:flex;justify-content:space-between;align-items:baseline;margin:4px 0"><span style="font-size:22px;font-weight:730;font-variant-numeric:tabular-nums">${usd(L.balance)}</span><span style="color:${col};font-weight:650;font-variant-numeric:tabular-nums">${L.pnl_usd>=0?'+':''}${usd(L.pnl_usd||0)} · ${pctDE(L.pnl_pct||0)}</span></div>
-<div class="small">Start ${usd(L.start_balance||200)} · ${L.closed} Trades${L.win_rate!=null?' · '+L.win_rate+' % im Plus':''} · ${L.rugs} Rugs · ${L.open_n} offen · Einsatz ${usd(L.stake_usd||10)} · Stop-Loss ${String(L.stop_loss_pct).replace('-','−')} %</div>
+${L.disabled?'<div class="small" style="color:var(--r);margin:2px 0">⛔ aus (dauerhaft) – Prozess beendet, Konto und Daten bleiben erhalten, kein automatischer Neustart.</div>':''}<div class="small">Start ${usd(L.start_balance||200)} · ${L.closed} Trades${L.win_rate!=null?' · '+L.win_rate+' % im Plus':''} · ${L.rugs} Rugs · ${L.open_n} offen · Einsatz ${usd(L.stake_usd||10)} · Stop-Loss ${String(L.stop_loss_pct).replace('-','−')} %</div>
 <div class="chips">${labChips(L)}</div>${tr?`<div class="small" style="margin-top:6px">Letzte: ${tr}</div>`:''}</div>`}).join('');}
 function renderMainRules(){const el=$('mainrules');if(!el||!S)return;const R=S.rules||{},B=S.buy_pause;const bits=[];
 if(R.max_position_usd!=null)bits.push(`Einsatz pro Trade <b>${usd(R.max_position_usd)}</b> (vorher $40, seit 01.12.)`);
 if(B&&B.enabled)bits.push(`Kaufpause <b>${B.start_h}–${B.end_h} Uhr</b> – ${B.active?'<b style="color:var(--a)">jetzt aktiv</b>':'jetzt nicht aktiv'} (Verkäufe und Stop-Loss laufen weiter)`);
+if(R.fast_watch_s)bits.push(`Schnell-Check offener Positionen alle <b>${R.fast_watch_s} s</b> (vorher 15 s, seit 06.12.) · Stop-Loss unverändert ${String(R.stop_loss_pct).replace('-','−')} %`);
 el.innerHTML=bits.join('<br>');}
 {const _r3=render;render=function(){_r3();try{renderLabs()}catch(e){console.error(e)}try{renderMainRules()}catch(e){console.error(e)}try{renderLabOv()}catch(e){console.error(e)}try{renderObservers()}catch(e){console.error(e)}try{renderObsOv()}catch(e){console.error(e)}}}
 function renderLabOv(){const Ls=(S&&S.labs)||[];const row=$('ov-lab');if(!row)return;if(!Ls.length){row.style.display='none';return}row.style.display='';
 const bal=Ls.reduce((a,L)=>a+(L.balance||0),0),st=Ls.reduce((a,L)=>a+(L.start_balance||200),0),op=Ls.reduce((a,L)=>a+(L.open_n||0),0);
-ovRow('ov-lab','Labor (5 Tests)','sec-lab',bal,st?((bal/st)-1)*100:null,op,{cls:Ls.some(L=>L.account_stop)?'stop':'ok',label:'Läuft'});}
+const nOff=Ls.filter(L=>L.disabled).length;ovRow('ov-lab',`Labor (${Ls.length} Tests${nOff?', '+nOff+' aus':''})`,'sec-lab',bal,st?((bal/st)-1)*100:null,op,{cls:Ls.some(L=>L.account_stop&&!L.disabled)?'stop':'ok',label:nOff?`${Ls.length-nOff} laufen`:'Läuft'});}
 function renderObsOv(){const O=S&&S.observers,row=$('ov-obs');if(!row)return;if(!O){row.style.display='none';return}row.style.display='';
 const sv=O.survivor||{},eq=sv.equity,pct=sv.pnl_pct,op=sv.open,mig=O.migration||{},pp=O.pricepath||{};
 const bits=[];if(mig.migrations!=null)bits.push(mig.migrations+' Migrationen');if(pp.rows!=null)bits.push(pp.rows+' Kurszeilen');
