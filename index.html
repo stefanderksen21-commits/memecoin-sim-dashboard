@@ -142,6 +142,7 @@ body{margin:0;background:var(--bg);color:var(--t);font:14px/1.45 var(--sans);
 .foot{margin-top:22px;text-align:center;font-size:11px;color:var(--t3);line-height:1.7}
 .foot a{color:var(--t2)}
 noscript{display:block;padding:20px;color:var(--y)}
+#costs .rw>span:last-child{margin-left:auto;text-align:right;white-space:nowrap}
 </style></head>
 <body>
 <div class="wrap">
@@ -264,7 +265,7 @@ function cardLab(L){
   chips.push('<span class="chip">SL '+N0.format(L.stop_loss_pct)+' % · Einsatz '+usd(L.stake_usd)+'</span>');
   var trs=(L.trades||[]).slice().sort(function(a,b){return String(b.t).localeCompare(String(a.t))});
   var wr=(L.wins+L.losses)?L.wins/(L.wins+L.losses)*100:null;
-  var pos=(L.open_n>0)?'<span class="cy mono">'+L.open_n+' offen</span> <span class="mut3">(Details nicht im Feed)</span>':'<span class="mut3">keine</span>';
+  var pos=(L.open_n>0)?((L.open&&L.open.length)?L.open.map(function(p){return '<span class="mono">'+esc(p.symbol)+' <span class="'+cl(p.pnl_pct)+'">'+pct(p.pnl_pct)+'</span>'+(ok(p.value_usd)?' · '+usd(p.value_usd):'')+'</span>'}).join('<br>'):'<span class="cy mono">'+L.open_n+' offen</span> <span class="mut3">(Details nicht im Feed)</span>'):'<span class="mut3">keine</span>';
   return '<div class="card '+st.c+'"><div class="ch"><div class="cn">'+esc(nm.n)+'<small>'+esc(nm.s)+' · seit '+dt(L.started_at).slice(0,6)+'</small></div>'+pill(st)+'</div>'+
    '<div class="bal"><div class="b">'+usd(L.balance)+'</div><div class="p '+cl(L.pnl_pct)+'">'+pct(L.pnl_pct)+'<small>'+susd(L.pnl_usd)+' ggü. '+usd(L.start_balance)+'</small></div></div>'+
    barsHtml(trs)+
@@ -317,7 +318,10 @@ function renderObs(){var O=S.observers||{},X=S.x_check,rows=[],st=S.stats||{};
   keys.forEach(function(k){var o=O[k],fresh=ageMin(o.updated||o.last_event)<15,d='';
     if(k==='migration')d=N0.format(o.migrations||0)+' Migrationen · '+N0.format(o.samples||0)+' Messwerte · '+N0.format(o.tracking||0)+' aktiv'+(o.last_event?' · letztes Ereignis '+ago(o.last_event):'');
     else if(k==='pricepath')d=N0.format(o.rows||0)+' Zeilen · '+N0.format(o.positions||0)+' Positionen';
-    else d=Object.keys(o).filter(function(f){return /^(rows|n|count|total|logged|buys|samples|tracked|positions)$/.test(f)&&ok(o[f])}).map(function(f){return f+' '+N0.format(o[f])}).join(' · ')||'Daten vorhanden';
+    else {d=Object.keys(o).filter(function(f){return /^(rows|n|count|total|logged|buys|samples|tracked|positions)$/.test(f)&&ok(o[f])}).map(function(f){return N0.format(o[f])+(f==='rows'?' Zeilen':' '+f)}).join(' · ')||'Daten vorhanden';
+      if(o.rows_by_lab&&typeof o.rows_by_lab==='object')d+=' ('+Object.keys(o.rows_by_lab).sort().map(function(k){return 'Lab '+k+': '+N0.format(o.rows_by_lab[k])}).join(' · ')+')';
+      if(k==='labpaths'&&ok(o.tracking))d+=' · '+N0.format(o.tracking)+' aktiv';
+      if(o.disabled)d+=' · <span class="ye">abgeschaltet</span>'}
     rows.push(obsRow(fresh?'ok':'warn',ONAMES[k]||k,d,o.updated?ago(o.updated):''))});
   if(X&&X.enabled){var a=ageMin(X.updated_at),stale=a>(X.data_max_age_min||60);
     rows.push(obsRow(stale?'warn':'ok','X-Daten','Alter '+(isFinite(a)?N0.format(a)+' Min.':'–')+' · max. '+N0.format(X.data_max_age_min||60)+' Min. · Warteschlange '+N0.format(X.queue_size||0)+(stale?' · <span class="ye">veraltet, Haupt-Bot kauft nicht</span>':''),X.updated_at?ago(X.updated_at):''))}
@@ -331,12 +335,30 @@ function renderOthers(){var C=S.copytrader,rows=[];
   $('others').style.display=rows.length?'':'none';
   $('others').innerHTML='<div class="ph">Weitere Bots <span class="n">läuft nebenher</span></div>'+rows.join('')}
 
-function renderCosts(){var R=S.real_costs||S.realcosts||S.real_cost||null,body;
+function renderCosts(){var R=S.real_costs||null,box=$('costs');
+  function dp(v){return ok(v)?pct(v,2):'–'}
+  function block(title,x){
+    if(!x||!x.rows)return '<div class="rw"><span>'+esc(title)+'</span><span class="mut3">noch keine Zeilen</span></div>';
+    return '<div class="rw" style="margin-top:6px"><span><b>'+esc(title)+'</b></span><span class="mono mut">'+N0.format(x.rows)+' Zeilen · '+N0.format(x.trades||0)+' Trades'+(x.open_or_unpaired?' · '+N0.format(x.open_or_unpaired)+' offen':'')+'</span></div>'+
+     '<div class="rw"><span>Kauf echt vs. Lab</span><span class="mono">'+dp(x.buy_diff_median_pct)+' / '+dp(x.buy_diff_avg_pct)+'</span></div>'+
+     '<div class="rw"><span>Verkauf echt vs. Lab</span><span class="mono">'+dp(x.sell_diff_median_pct)+' / '+dp(x.sell_diff_avg_pct)+'</span></div>'+
+     '<div class="rw"><span>P&amp;L Lab</span><span class="mono '+cl(x.lab_pnl_usd)+'">'+susd(x.lab_pnl_usd)+'</span></div>'+
+     '<div class="rw"><span>P&amp;L echt (Lab-Tokenmenge)</span><span class="mono '+cl(x.real_pnl_usd)+'">'+susd(x.real_pnl_usd)+'</span></div>'+
+     '<div class="rw"><span>P&amp;L echt (echte Tokenmenge)</span><span class="mono '+cl(x.real_pnl_realtokens_usd)+'">'+susd(x.real_pnl_realtokens_usd)+'</span></div>'}
+  if(R&&typeof R==='object'&&R.total){
+    var T=R.total,labs=R.labs||{},body=block('Gesamt (Lab 2 · 4 · 5)',T);
+    Object.keys(labs).sort().forEach(function(k){body+=block('Lab '+k,labs[k])});
+    var lg=R.logger_updated,fresh=ageMin(lg)<15;
+    box.className='panel';
+    box.innerHTML='<div class="ph">Echte Kosten <span class="n">Spielgeld vs. echte Kurse</span></div>'+
+     '<div class="sub">Nur Kursabfrage bei Jupiter, kein Handel'+(T.latest_row?' · letzte Zeile '+dt(T.latest_row):'')+' · Logger '+(R.logger_disabled?'aus':(fresh?'läuft':'<span class="ye">kein Herzschlag seit 15 Min.</span>'))+'</div>'+
+     '<div class="rows">'+body+'</div>'+
+     '<div class="sub" style="margin-top:8px">Kauf: negativ = echter Kauf günstiger als im Lab. Verkauf: negativ = echter Erlös kleiner als im Lab. Die Prozentwerte sind jeweils Median / Durchschnitt. „Echte Tokenmenge“ bewertet die beim echten Kauf erhaltenen Token zum echten Verkaufskurs. Schätzung: Prioritätsgebühren/Jito-Tipps und fehlgeschlagene Transaktionen sind nicht enthalten. Wenige Trades sagen noch nichts Sicheres.</div>';
+    return}
   if(R&&typeof R==='object'){var ks=Object.keys(R).filter(function(k){var v=R[k];return typeof v==='number'||typeof v==='string'});
-    body=ks.length?ks.map(function(k){return '<div class="rw"><span>'+esc(k)+'</span><span class="mono">'+esc(typeof R[k]==='number'?N2.format(R[k]):R[k])+'</span></div>'}).join(''):'<div class="sub">Daten vorhanden, aber noch ohne Zahlen.</div>';
-    $('costs').className='panel';$('costs').innerHTML='<div class="ph">Echte Kosten <span class="n">Spielgeld vs. echte Kurse</span></div><div class="rows">'+body+'</div>';return}
-  $('costs').className='panel soon';
-  $('costs').innerHTML='<div class="ph">Echte Kosten <span class="tagsoon">KOMMT BALD</span></div><div class="sub">Sobald der Kosten-Beobachter echte Kursangebote mitschreibt, steht hier: Abweichung zwischen echtem und gerechnetem Preis und was vom Gewinn nach echten Kosten übrig bleibt. Es wird nichts gekauft, es werden nur Preise abgefragt.</div>'}
+    box.className='panel';box.innerHTML='<div class="ph">Echte Kosten <span class="n">Spielgeld vs. echte Kurse</span></div><div class="rows">'+(ks.length?ks.map(function(k){return '<div class="rw"><span>'+esc(k)+'</span><span class="mono">'+esc(typeof R[k]==='number'?N2.format(R[k]):R[k])+'</span></div>'}).join(''):'<div class="sub">Daten vorhanden, aber noch ohne Zahlen.</div>')+'</div>';return}
+  box.className='panel soon';
+  box.innerHTML='<div class="ph">Echte Kosten <span class="tagsoon">KOMMT BALD</span></div><div class="sub">Sobald der Kosten-Beobachter echte Kursangebote mitschreibt, steht hier: Abweichung zwischen echtem und gerechnetem Preis und was vom Gewinn nach echten Kosten übrig bleibt. Es wird nichts gekauft, es werden nur Preise abgefragt.</div>'}
 
 function renderAus(){var L=S.labs||[],rows=[];
   function row(name,note,bal,p){return '<div class="li"><span class="dot off"></span><div class="m"><b>'+esc(name)+'</b><div>'+esc(note)+'</div></div><div class="r mut">'+(ok(bal)?usd(bal):'')+(ok(p)?'<div style="font-weight:500">'+pct(p)+'</div>':'')+'</div></div>'}
