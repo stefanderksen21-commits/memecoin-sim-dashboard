@@ -335,6 +335,16 @@ function renderOthers(){var C=S.copytrader,rows=[];
   $('others').style.display=rows.length?'':'none';
   $('others').innerHTML='<div class="ph">Weitere Bots <span class="n">läuft nebenher</span></div>'+rows.join('')}
 
+function scaleBlock(SC){
+  if(!SC||typeof SC!=='object')return '';
+  function dp(v){return ok(v)?pct(v,1):'–'}
+  var th='style="text-align:right;padding:3px 4px;font-weight:500;opacity:.7"',td='style="text-align:right;padding:3px 4px;white-space:nowrap"';
+  var rows=['50','100','250','500'].map(function(k){var x=SC[k]||{},t=x.trades||0;
+    var pn=t?'<span class="'+cl(x.real_pnl_scaled_usd)+'">'+susd(x.real_pnl_scaled_usd)+'</span>':'<span class="mut3" style="font-size:11px">wartet auf erste Trades</span>';
+    return '<tr><td style="padding:3px 4px"><b>$'+k+'</b></td><td class="mono" '+td+'>'+N0.format(t)+'</td><td class="mono" '+td+'>'+dp(x.buy_diff_median_pct)+'</td><td class="mono" '+td+'>'+dp(x.sell_diff_median_pct)+'</td><td class="mono" '+td+'>'+pn+'</td></tr>'}).join('');
+  return '<div class="rw" style="margin-top:10px"><span><b>Skalierungs-Test (Einsatzgröße)</b></span></div>'+
+   '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="text-align:left;padding:3px 4px;font-weight:500;opacity:.7">Einsatz</th><th '+th+'>Trades</th><th '+th+'>Kauf-Abw.</th><th '+th+'>Verkauf-Abw.</th><th '+th+'>Gesch. PnL</th></tr>'+rows+'</table></div>'+
+   '<div class="sub">Abweichungen als Median vs. Lab. Nur Kursabfrage bei Jupiter, kein Handel.</div>'}
 function renderCosts(){var R=S.real_costs||null,box=$('costs');
   function dp(v){return ok(v)?pct(v,2):'–'}
   function block(title,x){
@@ -353,6 +363,7 @@ function renderCosts(){var R=S.real_costs||null,box=$('costs');
     box.innerHTML='<div class="ph">Echte Kosten <span class="n">Spielgeld vs. echte Kurse</span></div>'+
      '<div class="sub">Nur Kursabfrage bei Jupiter, kein Handel'+(T.latest_row?' · letzte Zeile '+dt(T.latest_row):'')+' · Logger '+(R.logger_disabled?'aus':(fresh?'läuft':'<span class="ye">kein Herzschlag seit 15 Min.</span>'))+'</div>'+
      '<div class="rows">'+body+'</div>'+
+     scaleBlock(R.scale)+
      '<div class="sub" style="margin-top:8px">Kauf: negativ = echter Kauf günstiger als im Lab. Verkauf: negativ = echter Erlös kleiner als im Lab. Die Prozentwerte sind jeweils Median / Durchschnitt. „Echte Tokenmenge“ bewertet die beim echten Kauf erhaltenen Token zum echten Verkaufskurs. Schätzung: Prioritätsgebühren/Jito-Tipps und fehlgeschlagene Transaktionen sind nicht enthalten. Wenige Trades sagen noch nichts Sicheres.</div>';
     return}
   if(R&&typeof R==='object'){var ks=Object.keys(R).filter(function(k){var v=R[k];return typeof v==='number'||typeof v==='string'});
