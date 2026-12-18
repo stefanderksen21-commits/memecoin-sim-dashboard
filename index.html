@@ -338,7 +338,7 @@ function renderOthers(){var C=S.copytrader,rows=[];
 function scaleBlock(SC){
   if(!SC||typeof SC!=='object')return '';
   function dp(v){return ok(v)?pct(v,1):'–'}
-  var th='style="text-align:right;padding:3px 4px;font-weight:500;opacity:.7"',td='style="text-align:right;padding:3px 4px;white-space:nowrap"';
+  var th='style="text-align:right;padding:3px 4px;font-weight:500;opacity:.7"',td='style="text-align:right;padding:3px 3px"';
   var rows=['50','100','250','500'].map(function(k){var x=SC[k]||{},t=x.trades||0;
     var pn=t?'<span class="'+cl(x.real_pnl_scaled_usd)+'">'+susd(x.real_pnl_scaled_usd)+'</span>':'<span class="mut3" style="font-size:11px">wartet auf erste Trades</span>';
     return '<tr><td style="padding:3px 4px"><b>$'+k+'</b></td><td class="mono" '+td+'>'+N0.format(t)+'</td><td class="mono" '+td+'>'+dp(x.buy_diff_median_pct)+'</td><td class="mono" '+td+'>'+dp(x.sell_diff_median_pct)+'</td><td class="mono" '+td+'>'+pn+'</td></tr>'}).join('');
