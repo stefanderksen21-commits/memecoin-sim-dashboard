@@ -281,6 +281,25 @@ body.mode-cockpit .vsw button.on{background:rgba(0,255,157,.12);color:#00ff9d;bo
 .ck-tbl td{text-align:right;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.045);white-space:nowrap}
 .ck-tbl tr:last-child td{border-bottom:0}
 
+
+.shd{margin-top:12px}
+.shd-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.shd-h b{font-size:15px}
+.shd-badge{font:700 11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;border:1px solid rgba(80,200,255,.45);color:#7ad7ff;border-radius:999px;padding:4px 8px;white-space:nowrap}
+.shd-eq{font-size:26px;font-weight:750;letter-spacing:-.02em}
+.shd-sub{font-size:12px;margin-top:2px}
+.shd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.shd-k{border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}
+.shd-k .l{font-size:11px;opacity:.7}
+.shd-k .v{font-size:14px;font-weight:650;margin-top:2px;overflow-wrap:anywhere}
+.shd-list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.shd-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;border-top:1px solid var(--line);padding-top:6px}
+.shd-row span:last-child{text-align:right;overflow-wrap:anywhere}
+.ck .shd{margin-top:12px}
+.ck .shd-k{border-color:var(--ck-line);background:rgba(255,255,255,.02)}
+.ck .shd-row{border-top-color:rgba(255,255,255,.06)}
+@media (min-width:720px){.shd-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
 </style></head>
 <body>
 <div class="wrap">
@@ -294,6 +313,8 @@ body.mode-cockpit .vsw button.on{background:rgba(0,255,157,.12);color:#00ff9d;bo
 
   <div id="view-overview">
   <div class="panel hero" id="hero"><div class="empty">Daten werden geladen …</div></div>
+
+  <div class="panel shd" id="shadow"><div class="empty">Schattenbetrieb wird geladen …</div></div>
 
   <div class="layout" style="margin-top:12px">
     <div class="col">
@@ -534,8 +555,82 @@ function renderBar(){
   if(S&&stale)ban.push('<div class="banner warn">Daten sind '+(isFinite(age)?'seit '+ago(pa).replace('vor ','')+' ':'')+'nicht aktualisiert'+(failed?' (Abruf fehlgeschlagen, neuer Versuch läuft)':'')+'. Angezeigt wird der letzte bekannte Stand.</div>');
   $('banner').innerHTML=ban.join('')}
 
+
+function shadowAge(s){
+  var m=ageMin(s);if(!isFinite(m))return '–';
+  var sec=Math.max(0,Math.round(m*60));
+  if(sec<90)return 'vor '+sec+' s';
+  return ago(s)}
+function shadowBlocks(reasons){
+  reasons=reasons||{};
+  var hp=+reasons.guard_honeypot||0, pool=+reasons.guard_pool_liq||0, fee=+reasons.guard_min_fee_ratio||0, kill=+reasons.kill_switch||0;
+  var known=hp+pool+fee+kill, total=0, k;
+  for(k in reasons){if(Object.prototype.hasOwnProperty.call(reasons,k))total+=+reasons[k]||0}
+  return {hp:hp,pool:pool,fee:fee,kill:kill,other:Math.max(0,total-known),total:total}}
+function shadowEventLabel(r){
+  var ev=String(r.event||'');
+  if(ev==='SHADOW_BUY')return 'Kauf';
+  if(ev==='SHADOW_SELL')return 'Verkauf';
+  if(ev==='BLOCK')return 'Block';
+  if(ev==='ALERT_60PCT')return '60-%-Alarm';
+  if(ev==='PROFIT_POT_READY')return 'Gewinntopf';
+  return ev||'–'}
+function shadowCard(cockpit){
+  var L=S&&S.live_shadow;
+  if(!L||L.available===false){
+    return '<div class="'+(cockpit?'ck-p':'panel')+' shd"><div class="shd-h"><b>Schattenbetrieb (~50 € · 0 € Risiko)</b><span class="shd-badge">SCHATTEN · 0 €</span></div><div class="empty">Noch keine Schattenbetrieb-Daten im Feed.</div></div>'}
+  var start=ok(L.start_usd)?+L.start_usd:55, eq=ok(L.equity_usd)?+L.equity_usd:null;
+  var pnl=ok(L.pnl_usd)?+L.pnl_usd:(eq==null?null:eq-start);
+  var pp=ok(L.pnl_pct)?+L.pnl_pct:(eq==null||!start?null:pnl/start*100);
+  var st=L.stats||{}, br=shadowBlocks(st.blocked_reasons);
+  var al=L.alert_60pct||{}, pot=L.profit_pot||{};
+  var hb=L.heartbeat_at, hbAge=hb?ageMin(hb):Infinity;
+  var hbOk=L.process_alive!==false&&hbAge<2;
+  var recent=Array.isArray(L.recent)?L.recent.slice().reverse():[];
+  var labs=S.labs||[], lab5=null, i;
+  for(i=0;i<labs.length;i++){if(+labs[i].id===5)lab5=labs[i]}
+  var brake=!!(lab5&&lab5.rug_brake&&lab5.rug_brake.active);
+  var emptyMsg=brake?'Wartet auf erstes Lab-5-Signal (Rug-Bremse aktiv)':'Wartet auf erstes Lab-5-Signal';
+  var list='';
+  if(!recent.length){list='<div class="empty" style="margin-top:8px">'+esc(emptyMsg)+'</div>'}
+  else{
+    list='<div class="shd-list">'+recent.slice(0,10).map(function(r){
+      var left=esc(shadowEventLabel(r))+(r.symbol?' · '+esc(r.symbol):'');
+      var right='';
+      if(r.event==='BLOCK')right=esc(r.blocked_by||r.reason||'');
+      else if(r.event==='SHADOW_SELL')right=susd(r.realized_pnl_usd);
+      else if(r.event==='SHADOW_BUY')right=usd(r.stake_usd);
+      else right=esc(r.reason||'');
+      var when=r.t?esc(hm(r.t)):'';
+      return '<div class="shd-row"><span>'+when+' '+left+'</span><span>'+right+'</span></div>'}).join('')+'</div>'}
+  var alertTxt=al.triggered?'AUSGELÖST':'ruhig';
+  var potTxt=pot.above_threshold?('bereit · '+susd(pot.skimmable_usd)+' abschöpfbar'):'noch nicht erreicht';
+  return '<div class="'+(cockpit?'ck-p cy-b':'panel')+' shd">'+
+    '<div class="shd-h"><div><b>Schattenbetrieb (~50 € · 0 € Risiko)</b><div class="shd-sub mut3">Spiegelt Lab 5 · nur Simulation, kein Wallet</div></div>'+
+    '<span class="shd-badge">'+esc(String(L.mode||'shadow').toUpperCase()==='SHADOW'?'SCHATTEN · 0 €':String(L.mode||''))+'</span></div>'+
+    '<div class="shd-eq '+cl(pnl)+'">'+usd(eq)+'</div>'+
+    '<div class="shd-sub '+cl(pnl)+'">'+susd(pnl)+' · '+pct(pp)+' <span class="mut3">ggü. '+usd(start)+' Start</span></div>'+
+    '<div class="shd-grid">'+
+      '<div class="shd-k"><div class="l">Heartbeat</div><div class="v '+(hbOk?'up':'ye')+'">'+(hbOk?'live':'alt')+' · '+esc(shadowAge(hb))+'</div></div>'+
+      '<div class="shd-k"><div class="l">Trades offen / zu</div><div class="v">'+N0.format(L.open_n||0)+' / '+N0.format(L.closed_n||0)+'</div></div>'+
+      '<div class="shd-k"><div class="l">60-%-Alarm ($'+N0.format(al.threshold_usd||33)+')</div><div class="v '+(al.triggered?'down':'up')+'">'+alertTxt+'</div></div>'+
+      '<div class="shd-k"><div class="l">120-%-Gewinntopf ($'+N0.format(pot.threshold_usd||66)+')</div><div class="v">'+potTxt+'</div></div>'+
+    '</div>'+
+    '<div class="shd-grid">'+
+      '<div class="shd-k"><div class="l">Honeypot</div><div class="v">'+N0.format(br.hp)+'</div></div>'+
+      '<div class="shd-k"><div class="l">Pool-Cap</div><div class="v">'+N0.format(br.pool)+'</div></div>'+
+      '<div class="shd-k"><div class="l">Fee-Guard</div><div class="v">'+N0.format(br.fee)+'</div></div>'+
+      '<div class="shd-k"><div class="l">Kill-Switch</div><div class="v">'+(L.kill_switch?'AN · ':'')+N0.format(br.kill)+'</div></div>'+
+    '</div>'+
+    (br.other?'<div class="shd-sub mut3" style="margin-top:6px">Weitere Blocks: '+N0.format(br.other)+'</div>':'')+
+    list+
+  '</div>'}
+function renderShadow(){
+  var box=$('shadow');if(!box)return;
+  box.outerHTML=shadowCard(false).replace('class="panel shd"','id="shadow" class="panel shd"')}
+
 function render(){if(!S){renderBar();return}
-  try{renderBar();renderHero();renderCards();renderLog();renderObs();renderOthers();renderCosts();renderAus();if(currentView==='cockpit')renderCockpit()}catch(e){console.error(e);$('banner').innerHTML='<div class="banner warn">Anzeigefehler: '+esc(e.message)+'</div>'}}
+  try{renderBar();renderHero();renderCards();renderLog();renderObs();renderOthers();renderCosts();renderAus();renderShadow();if(currentView==='cockpit')renderCockpit()}catch(e){console.error(e);$('banner').innerHTML='<div class="banner warn">Anzeigefehler: '+esc(e.message)+'</div>'}}
 async function load(){try{var r=await fetch(GIST+'?t='+Date.now(),{cache:'no-store'});var d=await r.json();if(d&&d.stats){S=d;lastOk=Date.now();failed=false;render();return}failed=true}catch(e){failed=true}renderBar()}
 
 var currentView='overview',cockpitCurve='all',cockpitLogFilter='all';
@@ -867,7 +962,7 @@ function renderCockpit(){
     p6Body+
   '</div>';
 
-  box.innerHTML=p1+'<div class="ck-grid2">'+p2+p3+'</div><div class="ck-grid2b">'+p4+p5+'</div>'+p6}
+  box.innerHTML=p1+'<div class="ck-grid2">'+p2+p3+'</div><div class="ck-grid2b">'+p4+p5+'</div>'+p6+shadowCard(true)}
 
 initView();
 load();setInterval(load,30000);setInterval(render,15000);
