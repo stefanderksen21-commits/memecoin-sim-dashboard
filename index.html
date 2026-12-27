@@ -407,7 +407,8 @@ function cardMain(){
   var st=mainStatus(),ps=Object.keys(S.positions||{}).map(function(k){return S.positions[k]});
   var chips=[],b=S.buy_pause,X=S.x_check;
   if(b&&b.enabled)chips.push('<span class="chip '+(b.active?'cy':'')+'">Kaufpause '+hh(b.start_h)+'–'+hh(b.end_h)+' Uhr'+(b.active?' · aktiv':'')+'</span>');
-  if(X&&X.enabled){var xa=ageMin(X.updated_at);var stale=xa>(X.data_max_age_min||60);chips.push('<span class="chip '+(stale?'ye':'gr')+'">X-Daten '+(stale?'veraltet · keine Käufe':'frisch')+'</span>')}
+  var labKombi=!!(S.rules&&S.rules.strategy_mode==='lab_kombi');
+  if(X&&X.enabled&&!labKombi){var xa=ageMin(X.updated_at);var stale=xa>(X.data_max_age_min||60);chips.push('<span class="chip '+(stale?'ye':'gr')+'">X-Daten '+(stale?'veraltet · keine Käufe':'frisch')+'</span>')}
   var posHtml=ps.length?ps.map(function(p){return '<span class="mono">'+esc(p.symbol)+' <span class="'+cl(p.pnl_pct)+'">'+pct(p.pnl_pct)+'</span> · '+usd(p.value_usd)+'</span>'}).join('<br>'):'<span class="mut3">keine</span>';
   var tr=(S.trades||[])[0];
   var ag=S.bots||{};var lines=['scout','analyst','executor','risk'].filter(function(k){return ag[k]&&ag[k].last}).map(function(k){return '<div><span class="mut3">'+k+'</span> '+esc(ag[k].last)+'</div>'}).join('');
@@ -589,8 +590,17 @@ function shadowCard(cockpit){
   var recent=Array.isArray(L.recent)?L.recent.slice().reverse():[];
   var labs=S.labs||[], lab5=null, i;
   for(i=0;i<labs.length;i++){if(+labs[i].id===5)lab5=labs[i]}
-  var brake=!!(lab5&&lab5.rug_brake&&lab5.rug_brake.active);
-  var emptyMsg=brake?'Wartet auf erstes Lab-5-Signal (Rug-Bremse aktiv)':'Wartet auf erstes Lab-5-Signal';
+  var rb=(lab5&&lab5.rug_brake)||null;
+  var brake=!!(rb&&rb.active);
+  var brakeTxt='';
+  if(rb){
+    var rate=ok(rb.rate_pct)?N0.format(rb.rate_pct):'–';
+    var rugs=ok(rb.rugs)?N0.format(rb.rugs):'–';
+    var win=ok(rb.window)?N0.format(rb.window):'20';
+    var off=ok(rb.off_pct)?N0.format(rb.off_pct):'40';
+    brakeTxt=brake?('Rug-Bremse: aktiv · '+rate+' % ('+rugs+'/'+win+') · Start < '+off+' %'):('Rug-Bremse: frei · '+rate+' %');
+  }
+  var emptyMsg='Wartet auf erstes Lab-5-Signal'+(brakeTxt?' · '+brakeTxt:(brake?' (Rug-Bremse aktiv)':''));
   var list='';
   if(!recent.length){list='<div class="empty" style="margin-top:8px">'+esc(emptyMsg)+'</div>'}
   else{
@@ -623,6 +633,7 @@ function shadowCard(cockpit){
       '<div class="shd-k"><div class="l">Kill-Switch</div><div class="v">'+(L.kill_switch?'AN · ':'')+N0.format(br.kill)+'</div></div>'+
     '</div>'+
     (br.other?'<div class="shd-sub mut3" style="margin-top:6px">Weitere Blocks: '+N0.format(br.other)+'</div>':'')+
+    (brakeTxt?'<div class="shd-sub '+(brake?'ye':'up')+'" style="margin-top:8px;font-weight:650">'+esc(brakeTxt)+'</div>':'')+
     list+
   '</div>'}
 function renderShadow(){
