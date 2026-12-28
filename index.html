@@ -299,6 +299,21 @@ body.mode-cockpit .vsw button.on{background:rgba(0,255,157,.12);color:#00ff9d;bo
 .ck .shd-k{border-color:var(--ck-line);background:rgba(255,255,255,.02)}
 .ck .shd-row{border-top-color:rgba(255,255,255,.06)}
 @media (min-width:720px){.shd-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.shd-live{font-size:12px;margin-top:3px}
+.shd-sec{font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.65;margin-top:12px}
+.shd-pos{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px}
+.shd-pos .nm{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.shd-pos .mt{font-size:11px;opacity:.7;margin-top:1px}
+.shd-pos .rt{text-align:right;white-space:nowrap}
+.shd-pct{display:inline-block;font:700 13px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 8px;border-radius:999px;border:1px solid transparent}
+.shd-pct.up{background:rgba(46,230,166,.14);border-color:rgba(46,230,166,.35)}
+.shd-pct.down{background:rgba(255,77,109,.14);border-color:rgba(255,77,109,.35)}
+.shd-pct.flat{background:rgba(255,255,255,.06);border-color:var(--line)}
+.shd-pos .dl{font-size:11.5px;margin-top:3px}
+.shd-rules{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.shd-rules summary{cursor:pointer;font-size:13px;font-weight:650;padding:3px 0;list-style-position:inside}
+.shd-rules .chips{margin-top:6px;padding-bottom:4px}
+.ck .shd-pos,.ck .shd-rules{border-color:var(--ck-line);background:rgba(255,255,255,.02)}
 
 </style></head>
 <body>
@@ -576,6 +591,38 @@ function shadowEventLabel(r){
   if(ev==='ALERT_60PCT')return '60-%-Alarm';
   if(ev==='PROFIT_POT_READY')return 'Gewinntopf';
   return ev||'–'}
+var shadowRulesOpen=false;
+document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('shd-rules'))shadowRulesOpen=!!t.open},true);
+function shadowPctBadge(v){
+  if(!ok(v))return '<span class="shd-pct flat">Kurs –</span>';
+  var c=(+v)>=0?'up':'down';
+  return '<span class="shd-pct '+c+' '+cl(v)+'">'+pct(v)+'</span>'}
+function shadowOpenHtml(L){
+  var ops=Array.isArray(L.open_positions)?L.open_positions:[];
+  if(!ops.length)return '';
+  return '<div class="shd-sec">Offene Positionen · live</div>'+ops.map(function(p){
+    var meta='Einsatz '+usd(p.stake_usd)+(p.opened_at?' · seit '+esc(hm(p.opened_at)):'');
+    var dl=ok(p.pnl_usd)?'<div class="dl '+cl(p.pnl_usd)+'">'+susd(p.pnl_usd)+(ok(p.value_usd)?' <span class="mut3">· Wert '+usd(p.value_usd)+'</span>':'')+'</div>':'<div class="dl mut3">kein Live-Kurs</div>';
+    return '<div class="shd-pos"><div><div class="nm mono">'+esc(p.symbol||p.token||'?')+'</div><div class="mt">'+meta+'</div></div>'+
+      '<div class="rt">'+shadowPctBadge(p.pnl_pct)+dl+'</div></div>'}).join('')}
+function shadowRulesHtml(L){
+  var R=L&&L.rules;if(!R)return '';
+  var c=[],n=function(v,d){return ok(v)?(d===0?N0:N1).format(Math.abs(v)):'–'};
+  c.push('Quelle '+esc(R.source||'Lab 5'));
+  c.push('Einsatz '+usd(R.stake_usd)+' · max. '+n(R.max_open,0)+' offen');
+  if(R.honeypot_check)c.push('Honeypot-Sell-Check (Jupiter Kauf+Verkauf'+(ok(R.max_roundtrip_loss_pct)?', max. '+n(R.max_roundtrip_loss_pct,0)+' % Verlust':'')+')');
+  if(ok(R.max_pool_share_pct))c.push('Max. '+n(R.max_pool_share_pct)+' % vom Pool');
+  if(ok(R.min_fee_multiple))c.push('Einsatz ≥ '+n(R.min_fee_multiple,0)+'× Gebühren');
+  if(ok(R.alert_dd_pct))c.push(n(R.alert_dd_pct,0)+'-%-Alarm'+(ok(R.alert_dd_usd)?' ($'+N0.format(R.alert_dd_usd)+')':'')+(R.alert_hard_stop?'':' · kein harter Stopp'));
+  if(ok(R.profit_pot_pct))c.push(n(R.profit_pot_pct,0)+'-%-Gewinntopf'+(ok(R.profit_pot_usd)?' ($'+N0.format(R.profit_pot_usd)+')':'')+' · wöchentlich abschöpfen');
+  if(ok(R.tp_pct))c.push('TP +'+n(R.tp_pct,0)+' %');
+  if(ok(R.sl_pct))c.push('SL −'+n(R.sl_pct,0)+' %');
+  if(ok(R.max_hold_min))c.push('Max. Haltedauer '+n(R.max_hold_min,0)+' Min');
+  if(R.buy_pause)c.push('Kaufpause '+esc(R.buy_pause));
+  if(R.rug_brake)c.push('Rug-Bremse '+esc(R.rug_brake));
+  if(ok(R.top1_max_pct))c.push('Top-1-Holder max. '+n(R.top1_max_pct,0)+' %');
+  return '<details class="shd-rules"'+(shadowRulesOpen?' open':'')+'><summary>Regeln Schattenbetrieb</summary><div class="chips">'+
+    c.map(function(x){return '<span class="chip">'+x+'</span>'}).join('')+'</div></details>'}
 function shadowCard(cockpit){
   var L=S&&S.live_shadow;
   if(!L||L.available===false){
@@ -608,7 +655,8 @@ function shadowCard(cockpit){
       var left=esc(shadowEventLabel(r))+(r.symbol?' · '+esc(r.symbol):'');
       var right='';
       if(r.event==='BLOCK')right=esc(r.blocked_by||r.reason||'');
-      else if(r.event==='SHADOW_SELL')right=susd(r.realized_pnl_usd);
+      else if(r.event==='SHADOW_SELL'){var sp=ok(r.pnl_pct)?+r.pnl_pct:((ok(r.realized_pnl_usd)&&ok(r.stake_usd)&&+r.stake_usd)?r.realized_pnl_usd/r.stake_usd*100:null);
+        right='<span class="'+cl(r.realized_pnl_usd)+'">'+(ok(sp)?pct(sp)+' · ':'')+susd(r.realized_pnl_usd)+'</span>'+(r.reason?'<div class="mut3" style="font-size:10.5px">'+esc(r.reason)+'</div>':'')}
       else if(r.event==='SHADOW_BUY')right=usd(r.stake_usd);
       else right=esc(r.reason||'');
       var when=r.t?esc(hm(r.t)):'';
@@ -620,6 +668,7 @@ function shadowCard(cockpit){
     '<span class="shd-badge">'+esc(String(L.mode||'shadow').toUpperCase()==='SHADOW'?'SCHATTEN · 0 €':String(L.mode||''))+'</span></div>'+
     '<div class="shd-eq '+cl(pnl)+'">'+usd(eq)+'</div>'+
     '<div class="shd-sub '+cl(pnl)+'">'+susd(pnl)+' · '+pct(pp)+' <span class="mut3">ggü. '+usd(start)+' Start</span></div>'+
+    ((L.open_n>0&&ok(L.live_equity_usd))?'<div class="shd-live '+cl(L.live_pnl_usd)+'">Live inkl. offener Kurse: <b>'+usd(L.live_equity_usd)+'</b> · '+susd(L.live_pnl_usd)+' · '+pct(L.live_pnl_pct)+'</div>':'')+
     '<div class="shd-grid">'+
       '<div class="shd-k"><div class="l">Heartbeat</div><div class="v '+(hbOk?'up':'ye')+'">'+(hbOk?'live':'alt')+' · '+esc(shadowAge(hb))+'</div></div>'+
       '<div class="shd-k"><div class="l">Trades offen / zu</div><div class="v">'+N0.format(L.open_n||0)+' / '+N0.format(L.closed_n||0)+'</div></div>'+
@@ -634,7 +683,9 @@ function shadowCard(cockpit){
     '</div>'+
     (br.other?'<div class="shd-sub mut3" style="margin-top:6px">Weitere Blocks: '+N0.format(br.other)+'</div>':'')+
     (brakeTxt?'<div class="shd-sub '+(brake?'ye':'up')+'" style="margin-top:8px;font-weight:650">'+esc(brakeTxt)+'</div>':'')+
+    shadowOpenHtml(L)+
     list+
+    shadowRulesHtml(L)+
   '</div>'}
 function renderShadow(){
   var box=$('shadow');if(!box)return;
