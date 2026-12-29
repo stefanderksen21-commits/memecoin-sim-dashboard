@@ -315,36 +315,6 @@ body.mode-cockpit .vsw button.on{background:rgba(0,255,157,.12);color:#00ff9d;bo
 .shd-rules .chips{margin-top:6px;padding-bottom:4px}
 .ck .shd-pos,.ck .shd-rules{border-color:var(--ck-line);background:rgba(255,255,255,.02)}
 
-/* Separate Spielgeld-Tests */
-.pt-jump{display:flex;justify-content:flex-end;margin:-4px 0 10px}
-.pt-jump a{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line2);border-radius:10px;color:var(--c);font-size:12.5px;text-decoration:none}
-.pt-section{margin-top:28px;padding-top:20px;border-top:1px solid var(--line2);scroll-margin-top:150px}
-.pt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.pt-head h2{font-size:19px;line-height:1.3;margin:0;letter-spacing:-.01em}
-.pt-intro{color:var(--t2);font-size:12.5px;margin:6px 0 12px}
-.pt-badge{display:inline-block;flex:none;border-radius:6px;padding:2px 7px;background:var(--cd);color:var(--c);font:600 10.5px var(--mono);letter-spacing:.02em}
-.pt-badge.warn{background:var(--yd);color:var(--y)}
-.pt-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-@media(min-width:900px){.pt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.pt-card{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;border-color:var(--line2)}
-.pt-card.stale{border-color:rgba(245,197,66,.55)}
-.pt-card h3{font-size:15px;line-height:1.35;margin:0}
-.pt-desc{font-size:12.5px;color:var(--t2);margin:6px 0 12px}
-.pt-equity{font:650 26px/1.2 var(--mono);font-variant-numeric:tabular-nums}
-.pt-change{font:500 12.5px var(--mono);margin-top:4px}
-.pt-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 4px}
-.pt-counts div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:11.5px;color:var(--t2)}
-.pt-counts b{display:block;color:var(--t);font:650 16px var(--mono);margin-top:2px}
-.pt-label{font-size:12px;font-weight:650;margin:12px 0 4px}
-.pt-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border-bottom:1px solid var(--line);padding:7px 0;font-size:12px}
-.pt-row>div{min-width:0}.pt-row>div:last-child{text-align:right}
-.pt-meta{font-size:11px;color:var(--t2);margin-top:2px}
-.pt-muted{font-size:12px;color:var(--t2)}
-.pt-warn{background:var(--yd);color:var(--y);border-radius:8px;padding:8px;font-size:12px;margin-top:10px}
-.pt-foot{margin-top:auto;padding-top:14px;font-size:11.5px;color:var(--t2)}
-body.mode-cockpit .pt-card{background:var(--ck-panel);border-color:var(--ck-linec)}
-body.mode-cockpit .pt-card.stale{border-color:rgba(255,176,32,.6)}
-body.mode-cockpit .pt-counts div{background:var(--ck-panel2);border-color:var(--ck-line)}
 </style></head>
 <body>
 <div class="wrap">
@@ -354,7 +324,6 @@ body.mode-cockpit .pt-counts div{background:var(--ck-panel2);border-color:var(--
     <div class="live"><span class="dot" id="dot"></span><span><b id="stat">lädt</b><br><span id="upd">–</span></span></div>
   </div>
   <div id="banner"></div>
-  <div class="pt-jump"><a href="#paper-tests">Separate Spielgeld-Tests ansehen ↓</a></div>
   <noscript>Dieses Dashboard braucht JavaScript.</noscript>
 
   <div id="view-overview">
@@ -382,7 +351,6 @@ body.mode-cockpit .pt-counts div{background:var(--ck-panel2);border-color:var(--
   </div>
   </div>
   <div id="view-cockpit" class="ck" style="display:none"><div class="empty">Cockpit wird geladen …</div></div>
-  <section id="paper-tests" class="pt-section" aria-labelledby="paper-tests-title"><div class="pt-head"><h2 id="paper-tests-title">Separate Spielgeld-Tests</h2></div><div class="empty">Daten werden geladen …</div></section>
   <div class="foot">Simulation mit Spielgeld auf echten Solana-Kursen (DexScreener, GeckoTerminal, RugCheck).<br>Keine echten Trades, kein Wallet, keine Anlageberatung. Zeiten in MEZ.<br><a href="old/">Altes Dashboard</a></div>
 </div>
 <script>
@@ -591,72 +559,6 @@ function renderAus(){var L=S.labs||[],rows=[];
   var E=S.evo;if(E&&E.paused)rows.push(row('Evolution (alt)','pausiert · '+N0.format(E.alive||0)+' Bots am Leben, '+N0.format(E.deaths||0)+' gestorben',E.total_equity,null));
   $('aus').innerHTML='<div class="ph">Aus <span class="n">pausiert oder dauerhaft abgeschaltet</span></div>'+(rows.join('')||'<div class="sub">nichts</div>')}
 
-function ptNum(v){return typeof v==='number'&&isFinite(v)}
-function ptCard(T){
-  var eq=T.equity_usd, okEq=ptNum(eq);
-  var head='<div class="pt-head"><h3>'+esc(T.name||'Spielgeld-Test')+'</h3>';
-  var desc='<p class="pt-desc">'+esc(T.description||'')+'</p>';
-  var warnings=Array.isArray(T.warnings)?T.warnings:[];
-  var warn=warnings.length?'<div class="pt-warn">'+esc(warnings.join(' · '))+'</div>':'';
-  if(!T.available){
-    return '<article class="panel pt-card stale" data-test="'+esc(T.id)+'">'+head+'<span class="pt-badge warn">KEINE DATEN</span></div>'+desc+
-      '<div class="pt-muted">'+(T.paused?'Test pausiert. ':'')+'Für diesen Test liegen derzeit keine gültigen Daten vor.</div>'+warn+'</article>';
-  }
-  var age=T.updated_at?ageMin(T.updated_at):Infinity;
-  var limit=ptNum(T.stale_after_min)?T.stale_after_min:35;
-  var feedStale=!S.published_at||ageMin(S.published_at)>5||failed;
-  var testStale=!isFinite(age)||age>limit||age< -5;
-  var stale=testStale||feedStale;
-  var badge=stale?'<span class="pt-badge warn">VERALTET</span>':(T.paused?'<span class="pt-badge warn">PAUSIERT</span>':'<span class="pt-badge">AKTUELL</span>');
-  var change=ptNum(T.pnl_usd)?T.pnl_usd:null;
-  var h='<article class="panel pt-card'+(stale?' stale':'')+'" data-test="'+esc(T.id)+'">'+head+badge+'</div>'+desc+
-    '<div class="pt-muted">Kontostand inkl. offener Positionen</div>'+
-    '<div class="pt-equity">'+usd(okEq?eq:null)+'</div>'+
-    '<div class="pt-change '+cl(change)+'">'+susd(change)+' · '+pct(ptNum(T.pnl_pct)?T.pnl_pct:null,2)+'</div>'+
-    '<div class="pt-meta">seit Start mit '+usd(ptNum(T.start_usd)?T.start_usd:null)+'</div>';
-  if(testStale)h+='<div class="pt-warn">Daten veraltet: Dieser Test hat seinen Stand nicht rechtzeitig aktualisiert. Angezeigt wird der letzte bekannte Stand.</div>';
-  else if(feedStale)h+='<div class="pt-warn">Dashboard-Daten veraltet oder Abruf fehlgeschlagen. Angezeigt wird der letzte bekannte Stand.</div>';
-  else if(T.paused)h+='<div class="pt-warn">Dieser Test ist pausiert.</div>';
-  h+=warn;
-  h+='<div class="pt-counts"><div>Offene Positionen<b>'+ (ptNum(T.open_n)?N0.format(T.open_n):'–')+(ptNum(T.open_n)&&ptNum(T.max_positions)?' / '+N0.format(T.max_positions):'')+'</b></div>'+
-     '<div>Abgeschlossene Trades<b>'+(ptNum(T.closed_n)?N0.format(T.closed_n):'–')+'</b></div></div>';
-  var ps=Array.isArray(T.positions)?T.positions:[];
-  if(ps.length){
-    h+='<div class="pt-label">Offene Positionen</div>'+ps.map(function(p){
-      p=p||{};
-      var up=ptNum(p.unrealized_pct)?p.unrealized_pct:null;
-      return '<div class="pt-row"><div><b class="mono">'+esc(p.symbol||'?')+'</b><div class="pt-meta">Einsatz '+usd(ptNum(p.stake_usd)?p.stake_usd:null)+'</div></div>'+
-        '<div class="mono '+(up==null?'mut3':cl(up))+'">'+(up==null?'kein Kurs':'Kurs '+pct(up,2))+'</div></div>';
-    }).join('');
-  }else h+='<div class="pt-muted" style="margin-top:8px">Keine offenen Positionen.</div>';
-  var ts=Array.isArray(T.recent_trades)?T.recent_trades:[];
-  h+='<div class="pt-label">Letzte Trades</div>';
-  if(ts.length){
-    h+=ts.slice(0,5).map(function(t){
-      t=t||{};
-      var sell=t.side==='SELL';
-      var pnl=ptNum(t.pnl_usd)?t.pnl_usd:null;
-      var right=sell?'<span class="mono '+cl(pnl)+'">'+susd(pnl)+'</span><div class="pt-meta">'+(ptNum(t.pnl_pct)?pct(t.pnl_pct,2):'–')+'</div>':
-        '<span class="mono">'+usd(ptNum(t.stake_usd)?t.stake_usd:null)+'</span>';
-      return '<div class="pt-row"><div><b>'+(sell?'Verkauf':'Kauf')+' · '+esc(t.symbol||'?')+'</b><div class="pt-meta">'+
-        (t.t?esc(dt(t.t)+' '+tzn(new Date(t.t))):'Zeit unbekannt')+(sell&&t.reason?' · '+esc(t.reason):'')+'</div></div><div>'+right+'</div></div>';
-    }).join('');
-  }else h+='<div class="pt-muted">'+(T.trades_status&&T.trades_status!=='ok'?'Keine lesbaren Trades verfügbar.':'Noch keine Trades.')+'</div>';
-  h+='<div class="pt-foot">Zuletzt aktualisiert: '+(T.updated_at?esc(dt(T.updated_at)+' '+tzn(new Date(T.updated_at)))+' ('+esc(ago(T.updated_at))+')':'unbekannt')+'</div></article>';
-  return h;
-}
-function renderPaperTests(){
-  var box=$('paper-tests');if(!box)return;
-  var P=S&&S.paper_tests, tests=P&&Array.isArray(P.tests)?P.tests:[];
-  var h='<div class="pt-head"><h2 id="paper-tests-title">Separate Spielgeld-Tests</h2><span class="pt-badge">NUR SPIELGELD</span></div>'+
-    '<p class="pt-intro">Drei unabhängige Tests mit je $200 Startguthaben. Sie handeln unabhängig von den anderen Bots und der Rug-Bremse. Ihre Kontostände sind in keiner anderen Summe enthalten.</p>';
-  if(!S)h+='<div class="pt-muted">Daten werden geladen …</div>';
-  else if(!tests.length)h+='<div class="pt-warn">Für die separaten Tests liegen derzeit keine Daten vor.</div>';
-  else h+='<div class="pt-grid">'+tests.filter(function(T){return T&&typeof T==='object'}).map(function(T){
-    try{return ptCard(T)}catch(e){return '<article class="panel pt-card stale"><h3>'+esc(T.name||'Spielgeld-Test')+'</h3><div class="pt-warn">Dieser Test kann derzeit nicht angezeigt werden.</div></article>'}
-  }).join('')+'</div>';
-  if(box._ptHtml!==h){box.innerHTML=h;box._ptHtml=h}
-}
 function renderBar(){
   var pa=S&&S.published_at,age=pa?ageMin(pa):Infinity;
   var stale=!S||age>5||failed;
@@ -789,12 +691,9 @@ function renderShadow(){
   var box=$('shadow');if(!box)return;
   box.outerHTML=shadowCard(false).replace('class="panel shd"','id="shadow" class="panel shd"')}
 
-function render(){
-  if(!S){renderBar();return}
-  try{renderPaperTests()}catch(e){console.error(e)}
-
+function render(){if(!S){renderBar();return}
   try{renderBar();renderHero();renderCards();renderLog();renderObs();renderOthers();renderCosts();renderAus();renderShadow();if(currentView==='cockpit')renderCockpit()}catch(e){console.error(e);$('banner').innerHTML='<div class="banner warn">Anzeigefehler: '+esc(e.message)+'</div>'}}
-async function load(){try{var r=await fetch(GIST+'?t='+Date.now(),{cache:'no-store'});var d=await r.json();if(d&&d.stats){S=d;lastOk=Date.now();failed=false;render();return}failed=true}catch(e){failed=true}renderBar();try{renderPaperTests()}catch(e){console.error(e)}}
+async function load(){try{var r=await fetch(GIST+'?t='+Date.now(),{cache:'no-store'});var d=await r.json();if(d&&d.stats){S=d;lastOk=Date.now();failed=false;render();return}failed=true}catch(e){failed=true}renderBar()}
 
 var currentView='overview',cockpitCurve='all',cockpitLogFilter='all';
 function initView(){
