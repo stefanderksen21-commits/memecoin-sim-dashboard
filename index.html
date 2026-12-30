@@ -315,6 +315,27 @@ body.mode-cockpit .vsw button.on{background:rgba(0,255,157,.12);color:#00ff9d;bo
 .shd-rules .chips{margin-top:6px;padding-bottom:4px}
 .ck .shd-pos,.ck .shd-rules{border-color:var(--ck-line);background:rgba(255,255,255,.02)}
 
+
+/* Test-Labs Lab 6 / Lab 7 (30.12.2026): eigener Bereich, nicht in Summen */
+.tl-section{margin-top:22px;padding-top:16px;border-top:1px solid var(--line2)}
+.tl-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tl-head h2{font-size:18px;margin:0}
+.tl-intro{color:var(--t2);font-size:12.5px;margin:6px 0 12px}
+.tl-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:760px){.tl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tl-card{min-width:0;overflow-wrap:anywhere;border:1px solid var(--line2);border-radius:12px;padding:13px 14px;background:var(--panel)}
+.tl-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tl-top h3{font-size:15px;margin:0}
+.tl-badge{display:inline-block;border-radius:6px;padding:2px 7px;background:var(--cd);color:var(--c);font:600 10.5px var(--mono);letter-spacing:.02em}
+.tl-rule{font-size:12.5px;color:var(--t2);margin:6px 0 10px}
+.tl-bal{font:650 26px/1.2 var(--mono);font-variant-numeric:tabular-nums}
+.tl-chg{font:500 12.5px var(--mono);margin-top:3px}
+.tl-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.tl-k div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 6px;font-size:11px;color:var(--t2)}
+.tl-k b{display:block;color:var(--t);font:650 15px var(--mono);margin-top:2px}
+.tl-open{font-size:12px;color:var(--t2);margin-top:8px}
+body.mode-cockpit .tl-card{background:var(--ck-panel);border-color:var(--ck-linec)}
+body.mode-cockpit .tl-k div{background:var(--ck-panel2);border-color:var(--ck-line)}
 </style></head>
 <body>
 <div class="wrap">
@@ -351,6 +372,7 @@ body.mode-cockpit .vsw button.on{background:rgba(0,255,157,.12);color:#00ff9d;bo
   </div>
   </div>
   <div id="view-cockpit" class="ck" style="display:none"><div class="empty">Cockpit wird geladen …</div></div>
+  <section id="test-labs" class="tl-section" aria-labelledby="test-labs-title"><div class="tl-head"><h2 id="test-labs-title">Test-Labs</h2></div><div class="empty">Daten werden geladen …</div></section>
   <div class="foot">Simulation mit Spielgeld auf echten Solana-Kursen (DexScreener, GeckoTerminal, RugCheck).<br>Keine echten Trades, kein Wallet, keine Anlageberatung. Zeiten in MEZ.<br><a href="old/">Altes Dashboard</a></div>
 </div>
 <script>
@@ -559,6 +581,30 @@ function renderAus(){var L=S.labs||[],rows=[];
   var E=S.evo;if(E&&E.paused)rows.push(row('Evolution (alt)','pausiert · '+N0.format(E.alive||0)+' Bots am Leben, '+N0.format(E.deaths||0)+' gestorben',E.total_equity,null));
   $('aus').innerHTML='<div class="ph">Aus <span class="n">pausiert oder dauerhaft abgeschaltet</span></div>'+(rows.join('')||'<div class="sub">nichts</div>')}
 
+function tlCard(T){
+  var bal=ok(T.balance)?+T.balance:null, start=ok(T.start_balance)?+T.start_balance:200;
+  var chg=ok(T.change_usd)?+T.change_usd:(bal==null?null:bal-start);
+  var chgp=chg==null||!start?null:chg/start*100;
+  var wr=ok(T.win_rate)?N1.format(+T.win_rate)+' %':'–';
+  var op=Array.isArray(T.open)?T.open:[];
+  return '<article class="tl-card" data-testlab="'+esc(T.id)+'"><div class="tl-top"><h3>'+esc(T.name||('Lab '+T.id))+'</h3><span class="tl-badge">TEST-LAB · SPIELGELD</span></div>'+
+    '<p class="tl-rule">'+esc(T.rule||T.label||'')+'</p>'+
+    '<div class="tl-bal">'+usd(bal)+'</div>'+
+    '<div class="tl-chg '+cl(chg)+'">'+susd(chg)+' · '+pct(chgp,2)+' seit Start mit '+usd(start)+'</div>'+
+    '<div class="tl-k"><div>Trades<b>'+N0.format(+T.trades||0)+'</b></div><div>Trefferquote<b>'+wr+'</b></div><div>Rugs<b>'+N0.format(+T.rugs||0)+'</b></div><div>Offen<b>'+N0.format(+T.open_n||0)+'</b></div></div>'+
+    '<div class="tl-open">'+(T.disabled?'Abgeschaltet. ':'')+(op.length?'Offene Positionen: '+op.map(esc).join(', '):'Keine offenen Positionen.')+(T.rug_brake&&T.rug_brake.active?' · Rug-Bremse aktiv':'')+'</div></article>';
+}
+function renderTestLabs(){
+  var box=$('test-labs');if(!box)return;
+  var L=S&&Array.isArray(S.test_labs)?S.test_labs:[];
+  var h='<div class="tl-head"><h2 id="test-labs-title">Test-Labs</h2><span class="tl-badge">NICHT IN SUMMEN</span></div>'+
+    '<p class="tl-intro">Lab 6 und Lab 7 sind eigene Test-Labs mit je $200 Startguthaben. Sie zählen nicht zur gemeinsamen Rug-Bremse und sind in keiner Summe von Haupt-Bot, Labs 1–5 oder Schattenbetrieb enthalten.</p>';
+  if(!S)h+='<div class="empty">Daten werden geladen …</div>';
+  else if(!L.length)h+='<div class="empty">Für die Test-Labs liegen noch keine Daten vor.</div>';
+  else h+='<div class="tl-grid">'+L.filter(function(T){return T&&typeof T==='object'}).map(tlCard).join('')+'</div>';
+  if(box._tlHtml!==h){box.innerHTML=h;box._tlHtml=h}
+}
+
 function renderBar(){
   var pa=S&&S.published_at,age=pa?ageMin(pa):Infinity;
   var stale=!S||age>5||failed;
@@ -692,7 +738,7 @@ function renderShadow(){
   box.outerHTML=shadowCard(false).replace('class="panel shd"','id="shadow" class="panel shd"')}
 
 function render(){if(!S){renderBar();return}
-  try{renderBar();renderHero();renderCards();renderLog();renderObs();renderOthers();renderCosts();renderAus();renderShadow();if(currentView==='cockpit')renderCockpit()}catch(e){console.error(e);$('banner').innerHTML='<div class="banner warn">Anzeigefehler: '+esc(e.message)+'</div>'}}
+  try{renderBar();renderHero();renderCards();renderLog();renderObs();renderOthers();renderCosts();renderAus();renderShadow();renderTestLabs();if(currentView==='cockpit')renderCockpit()}catch(e){console.error(e);$('banner').innerHTML='<div class="banner warn">Anzeigefehler: '+esc(e.message)+'</div>'}}
 async function load(){try{var r=await fetch(GIST+'?t='+Date.now(),{cache:'no-store'});var d=await r.json();if(d&&d.stats){S=d;lastOk=Date.now();failed=false;render();return}failed=true}catch(e){failed=true}renderBar()}
 
 var currentView='overview',cockpitCurve='all',cockpitLogFilter='all';
