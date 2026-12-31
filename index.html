@@ -598,7 +598,7 @@ function renderTestLabs(){
   var box=$('test-labs');if(!box)return;
   var L=S&&Array.isArray(S.test_labs)?S.test_labs:[];
   var h='<div class="tl-head"><h2 id="test-labs-title">Test-Labs</h2><span class="tl-badge">NICHT IN SUMMEN</span></div>'+
-    '<p class="tl-intro">Lab 6 und Lab 7 sind eigene Test-Labs mit je $200 Startguthaben. Sie zählen nicht zur gemeinsamen Rug-Bremse und sind in keiner Summe von Haupt-Bot, Labs 1–5 oder Schattenbetrieb enthalten.</p>';
+    '<p class="tl-intro">Lab 6, Lab 7, Lab 7r (Zufalls-Lab) und Lab 4e (Abend-Test) sind eigene Test-Labs mit je $200 Startguthaben. Sie zählen nicht zur gemeinsamen Rug-Bremse und sind in keiner Summe von Haupt-Bot, Labs 1–5 oder Schattenbetrieb enthalten.</p>';
   if(!S)h+='<div class="empty">Daten werden geladen …</div>';
   else if(!L.length)h+='<div class="empty">Für die Test-Labs liegen noch keine Daten vor.</div>';
   else h+='<div class="tl-grid">'+L.filter(function(T){return T&&typeof T==='object'}).map(tlCard).join('')+'</div>';
