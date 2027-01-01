@@ -379,47 +379,158 @@ body.mode-cockpit .tl-k div{background:var(--ck-panel2);border-color:var(--ck-li
 .cr-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .cr-empty{padding:14px 8px;text-align:center;color:#8b96a9;font-size:13px}
 @media(max-width:380px){.cr-metrics{grid-template-columns:repeat(2,1fr)}}
+
+/* ===== Redesign 01.01.2027: übersichtliche Reihenfolge, mobil zuerst ===== */
+.wrap{display:flex;flex-direction:column;overflow-x:clip}
+.wrap>*{order:50;min-width:0}
+.wrap>.bar{order:0}
+.wrap>#banner{order:1}
+.wrap>#glance{order:2}
+.wrap>#sec-live{order:3}
+.wrap>#view-overview{order:4}
+.wrap>#sec-test{order:5}
+.wrap>#sec-shadow{order:6}
+.wrap>#sec-crawler{order:7}
+.wrap>#more{order:8}
+.wrap>#view-cockpit{order:9}
+.wrap>.foot{order:60}
+body.mode-cockpit #view-cockpit{order:3}
+body.mode-cockpit #sec-live{order:4}
+body.mode-cockpit #sec-test{order:5}
+body.mode-cockpit #sec-crawler{order:6}
+body.mode-cockpit #more{order:7}
+body.mode-cockpit #sec-shadow{display:none}
+.wrap img,.wrap svg,.wrap canvas{max-width:100%}
+
+.sec{margin-top:22px;min-width:0}
+.sec-h{display:flex;align-items:center;gap:9px;margin:0 2px 9px}
+.sec-h h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.sec-n{flex:none;width:22px;height:22px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font:700 11px var(--mono);color:var(--c);background:var(--cd);border:1px solid rgba(34,211,238,.25)}
+.sec-tag{margin-left:auto;font:600 10px var(--mono);letter-spacing:.06em;color:var(--t2);border:1px solid var(--line2);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.sec-tag.real{color:var(--g);border-color:rgba(46,230,166,.35);background:var(--gd)}
+.sec>.panel,.sec>.cr-section,.sec>.tl-section{margin-top:0}
+#sec-test .tl-section{padding-top:0;border-top:0}
+#sec-test .tl-head{display:none}
+
+/* Auf einen Blick */
+.glance{margin-top:2px;border-radius:18px;padding:16px 16px 14px;border:1px solid var(--line2);
+  background:linear-gradient(160deg,#121a27 0%,#0e131c 60%,#0d1219 100%);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.gl-l{font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--t2)}
+.gl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.gl-eq{font:750 36px/1.05 var(--mono);letter-spacing:-.03em;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.gl-pnl{font:600 13px var(--mono)}
+.gl-pnl .mut3{font-weight:500}
+.gl-upd{flex:none;text-align:right;font:500 11px var(--mono);color:var(--t2);line-height:1.35;padding-top:2px}
+.gl-upd b{display:block;font-size:13px;color:var(--t);font-weight:650}
+.gl-upd.stale b,.gl-upd.stale{color:var(--y)}
+.gl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.gl-t{display:block;text-decoration:none;color:inherit;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:12px;padding:9px 10px;min-width:0}
+.gl-t .k{font:600 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-t .v{font:700 14px/1.25 var(--sans);margin-top:4px;overflow-wrap:anywhere}
+.gl-t .s{font:500 11px var(--mono);color:var(--t2);margin-top:2px;overflow-wrap:anywhere}
+.gl-t.armed{border-color:rgba(46,230,166,.35)}
+.gl-t.stopped{border-color:rgba(255,77,109,.4)}
+.gl-t .v.up{color:var(--g)}.gl-t .v.down{color:var(--r)}.gl-t .v.ye{color:var(--y)}.gl-t .v.cy{color:var(--c)}.gl-t .v.mut{color:var(--t2)}
+.gl-warn{margin-top:10px;border-radius:10px;padding:8px 10px;font-size:12px;color:var(--y);background:var(--yd);border:1px solid rgba(245,197,66,.3)}
+
+/* kompakte Bot-Karten */
+.cards{gap:10px}
+.card{padding:12px 13px 10px;gap:9px;border-radius:14px}
+.card .cn{font-size:14.5px}
+.card .bal .b{font-size:23px}
+.mc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mc>div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:6px 7px;min-width:0}
+.mc small{display:block;font:600 9.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc b{display:block;font:650 13.5px var(--mono);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.dx{border-top:1px solid var(--line);margin-top:1px}
+details.dx>summary,details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 12px var(--sans);color:var(--t2);padding:8px 0 2px}
+details.dx>summary::-webkit-details-marker,details.fold>summary::-webkit-details-marker{display:none}
+details.dx>summary::after,details.fold>summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--t3);border-bottom:2px solid var(--t3);transform:rotate(45deg);margin-right:4px;transition:transform .15s;flex:none}
+details.dx[open]>summary::after,details.fold[open]>summary::after{transform:rotate(-135deg)}
+.dx-b{display:grid;gap:9px;padding:8px 0 4px}
+.dx-b .rows{gap:6px}
+
+/* Test-Labs kompakt */
+.tlc{display:grid;gap:8px}
+.tlc-row{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px 4px;min-width:0}
+.tlc-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tlc-top b{font-size:14.5px}
+.tlc-bal{font:700 17px var(--mono);white-space:nowrap}
+.tlc-chg{font:600 12px var(--mono);text-align:right;margin-top:1px}
+.tlc-m{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.tlc-m>div{min-width:0}
+.tlc-m small{display:block;font:600 9.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--t3)}
+.tlc-m b{display:block;font:650 13px var(--mono);margin-top:1px}
+.tlc-row details.dx{margin-top:6px}
+.tlc-note{font-size:12px;color:var(--t2);line-height:1.45}
+body.mode-cockpit .tlc-row{background:var(--ck-panel);border-color:var(--ck-linec)}
+
+/* Weitere Bereiche */
+#more{margin-top:22px}
+details.fold{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-top:8px}
+details.fold>summary{padding:10px 0;font-size:13.5px;color:var(--t);font-weight:650}
+details.fold>summary small{font:500 11px var(--mono);color:var(--t3);margin-left:6px}
+.fold-b{padding:4px 0 12px;display:grid;gap:10px;min-width:0}
+.fold-b>.panel,.fold-b>.term{margin:0}
+.fold-b .log{max-height:520px;overflow-y:auto}
+#more .hero{margin:0}
+@media(max-width:380px){.gl-eq{font-size:32px}.gl-t .v{font-size:13px}}
 </style></head>
 <body>
 <div class="wrap">
   <div class="bar">
-    <h1>Memecoin-Simulation (Spielgeld)<small>NUR-LESEN · KEIN ECHTES GELD</small></h1>
+    <h1>Memecoin-Simulation<small>SPIELGELD · NUR-LESEN</small></h1>
     <div class="vsw" role="tablist" aria-label="Ansicht wechseln"><button type="button" id="btn-ov" role="tab" aria-selected="true" class="on" onclick="setView('overview')">Übersicht</button><button type="button" id="btn-ck" role="tab" aria-selected="false" onclick="setView('cockpit')">Cockpit</button></div>
     <div class="live"><span class="dot" id="dot"></span><span><b id="stat">lädt</b><br><span id="upd">–</span></span></div>
   </div>
   <div id="banner"></div>
   <noscript>Dieses Dashboard braucht JavaScript.</noscript>
 
+  <section id="glance" class="glance" aria-label="Auf einen Blick"><div class="empty">Daten werden geladen …</div></section>
+
+  <div class="sec" id="sec-live">
+    <div class="sec-h"><span class="sec-n">1</span><h2>Echtgeld-Test</h2><span class="sec-tag real">ECHTES GELD</span></div>
+    <section id="live-test" class="panel shd"><div class="empty">Echtgeld-Test wird geladen …</div></section>
+  </div>
+
   <div id="view-overview">
-  <div class="panel hero" id="hero"><div class="empty">Daten werden geladen …</div></div>
-
-  <div class="panel shd" id="shadow"><div class="empty">Schattenbetrieb wird geladen …</div></div>
-
-  <div class="layout" style="margin-top:12px">
-    <div class="col">
-      <div>
-        <div class="ph" style="padding:0 2px">Bots &amp; Labs <span class="n" id="cardsnote"></span></div>
-        <div class="cards" id="cards"></div>
-      </div>
-      <div class="panel" id="others"></div>
-    </div>
-    <div class="col">
-      <div class="term">
-        <div class="th"><span class="dots"><i></i><i></i><i></i></span><span class="cmd">$ tail -f trades.log<span class="cur"></span></span><span class="mut3" id="lognote"></span></div>
-        <div class="log" id="log"><div class="empty">lädt …</div></div>
-      </div>
-      <div class="panel" id="obs"></div>
-      <div class="panel soon" id="costs"></div>
-      <div class="panel off" id="aus"></div>
+    <div class="sec" id="sec-bots">
+      <div class="sec-h"><span class="sec-n">2</span><h2>Haupt-Bot &amp; Labs</h2><span class="sec-tag" id="cardsnote"></span></div>
+      <div class="cards" id="cards"><div class="empty">Daten werden geladen …</div></div>
     </div>
   </div>
+
+  <div class="sec" id="sec-test">
+    <div class="sec-h"><span class="sec-n">3</span><h2>Test-Labs</h2><span class="sec-tag">NICHT IN SUMMEN</span></div>
+    <section id="test-labs" class="tl-section" aria-labelledby="test-labs-title"><div class="tl-head"><h2 id="test-labs-title">Test-Labs</h2></div><div class="empty">Daten werden geladen …</div></section>
   </div>
+
+  <div class="sec" id="sec-shadow">
+    <div class="sec-h"><span class="sec-n">4</span><h2>Schattenbetrieb</h2><span class="sec-tag">0 € RISIKO</span></div>
+    <div class="panel shd" id="shadow"><div class="empty">Schattenbetrieb wird geladen …</div></div>
+  </div>
+
+  <div class="sec" id="sec-crawler">
+    <div class="sec-h"><span class="sec-n">5</span><h2>Crawler</h2><span class="sec-tag">NUR BEOBACHTUNG</span></div>
+    <section id="crawler" class="cr-section" aria-labelledby="crawler-title"><div class="cr-head"><h2 id="crawler-title">Crawler</h2><span class="cr-badge">NUR BEOBACHTUNG</span></div><p class="cr-note">Der Crawler zeigt, wer im Start-Block eines Coins mitgekauft hat (Dev, Bundler, Sniper) und ob darunter bekannte Rug-Wallets sind. Nur Beobachtung, beeinflusst keine Trades.</p><div class="cr-empty">Crawler-Daten werden geladen …</div></section>
+  </div>
+
   <div id="view-cockpit" class="ck" style="display:none"><div class="empty">Cockpit wird geladen …</div></div>
-  <section id="live-test" class="panel shd" style="margin-top:12px"><div class="empty">Echtgeld-Test wird geladen …</div></section>
-  <section id="crawler" class="cr-section" aria-labelledby="crawler-title"><div class="cr-head"><h2 id="crawler-title">Crawler</h2><span class="cr-badge">NUR BEOBACHTUNG</span></div><p class="cr-note">Der Crawler zeigt, wer im Start-Block eines Coins mitgekauft hat (Dev, Bundler, Sniper) und ob darunter bekannte Rug-Wallets sind. Nur Beobachtung, beeinflusst keine Trades.</p><div class="cr-empty">Crawler-Daten werden geladen …</div></section>
 
-  <section id="test-labs" class="tl-section" aria-labelledby="test-labs-title"><div class="tl-head"><h2 id="test-labs-title">Test-Labs</h2></div><div class="empty">Daten werden geladen …</div></section>
-  <div class="foot">Simulation mit Spielgeld auf echten Solana-Kursen (DexScreener, GeckoTerminal, RugCheck).<br>Keine echten Trades, kein Wallet, keine Anlageberatung. Zeiten in MEZ.<br><a href="old/">Altes Dashboard</a></div>
+  <div class="sec" id="more">
+    <div class="sec-h"><span class="sec-n">6</span><h2>Weitere Bereiche</h2><span class="sec-tag">ZUM AUFKLAPPEN</span></div>
+    <details class="fold" data-dk="verlauf"><summary><span>Verlauf &amp; Gesamtstatistik</span></summary><div class="fold-b"><div class="panel hero" id="hero"><div class="empty">Daten werden geladen …</div></div></div></details>
+    <details class="fold" data-dk="log"><summary><span>Live-Log <small id="lognote"></small></span></summary><div class="fold-b"><div class="term">
+        <div class="th"><span class="dots"><i></i><i></i><i></i></span><span class="cmd">$ tail -f trades.log<span class="cur"></span></span></div>
+        <div class="log" id="log"><div class="empty">lädt …</div></div>
+      </div></div></details>
+    <details class="fold" data-dk="obs"><summary><span>Beobachter &amp; X-Check</span></summary><div class="fold-b"><div class="panel" id="obs"></div></div></details>
+    <details class="fold" data-dk="costs"><summary><span>Echte Kosten</span></summary><div class="fold-b"><div class="panel soon" id="costs"></div></div></details>
+    <details class="fold" data-dk="others"><summary><span>Weitere Bots</span></summary><div class="fold-b"><div class="panel" id="others"></div></div></details>
+    <details class="fold" data-dk="aus"><summary><span>Aus · pausiert oder abgeschaltet</span></summary><div class="fold-b"><div class="panel off" id="aus"></div></div></details>
+  </div>
+
+  <div class="foot">Simulation mit Spielgeld auf echten Solana-Kursen (DexScreener, GeckoTerminal, RugCheck).<br>Der Echtgeld-Test (20 €) handelt separat mit echtem Geld. Keine Anlageberatung. Zeiten in MEZ.<br><a href="old/">Altes Dashboard</a></div>
 </div>
 <script>
 var GIST='https://gist.githubusercontent.com/stefanderksen21-commits/29f841de4de18737d7f7917528c2b454/raw/state.json';
@@ -485,42 +596,6 @@ function lastTradeHtml(x,showSrc){if(!x)return '<span class="mut3">noch keiner</
 function barsHtml(trs){var a=(trs||[]).slice(0,8).reverse();if(!a.length)return '';
   return '<div><div class="bars">'+a.map(function(x){var h=Math.max(12,Math.min(100,Math.abs(x.pnl_pct||0)));var col=x.rug?'#ff4d6d':(x.pnl_pct>=0?'#2ee6a6':'#ff4d6d');var op=x.rug?1:.7;
     return '<i title="'+esc(x.symbol)+' '+pct(x.pnl_pct)+'" style="height:'+h+'%;background:'+col+';opacity:'+op+'"></i>'}).join('')+'</div><div class="mut3 mono" style="font-size:10px;margin-top:3px">letzte '+a.length+' Trades (Höhe = % Ergebnis, magenta = Rug)</div></div>'}
-
-function cardMain(){
-  var st=mainStatus(),ps=Object.keys(S.positions||{}).map(function(k){return S.positions[k]});
-  var chips=[],b=S.buy_pause,X=S.x_check;
-  if(b&&b.enabled)chips.push('<span class="chip '+(b.active?'cy':'')+'">Kaufpause '+hh(b.start_h)+'–'+hh(b.end_h)+' Uhr'+(b.active?' · aktiv':'')+'</span>');
-  var labKombi=!!(S.rules&&S.rules.strategy_mode==='lab_kombi');
-  if(X&&X.enabled&&!labKombi){var xa=ageMin(X.updated_at);var stale=xa>(X.data_max_age_min||60);chips.push('<span class="chip '+(stale?'ye':'gr')+'">X-Daten '+(stale?'veraltet · keine Käufe':'frisch')+'</span>')}
-  var posHtml=ps.length?ps.map(function(p){return '<span class="mono">'+esc(p.symbol)+' <span class="'+cl(p.pnl_pct)+'">'+pct(p.pnl_pct)+'</span> · '+usd(p.value_usd)+'</span>'}).join('<br>'):'<span class="mut3">keine</span>';
-  var tr=(S.trades||[])[0];
-  var ag=S.bots||{};var lines=['scout','analyst','executor','risk'].filter(function(k){return ag[k]&&ag[k].last}).map(function(k){return '<div><span class="mut3">'+k+'</span> '+esc(ag[k].last)+'</div>'}).join('');
-  return '<div class="card '+st.c+'"><div class="ch"><div class="cn">Haupt-Bot<small>Start '+usd(S.start_balance)+'</small></div>'+pill(st)+'</div>'+
-   '<div class="bal"><div class="b">'+usd(S.equity)+'</div><div class="p '+cl(S.pnl_pct)+'">'+pct(S.pnl_pct)+'<small>'+susd(S.pnl_usd)+' ggü. Start</small></div></div>'+
-   (chips.length?'<div class="chips">'+chips.join('')+'</div>':'')+
-   '<div class="rows"><div class="rw"><span>Offene Position</span><span>'+posHtml+'</span></div>'+
-   '<div class="rw"><span>Letzter Trade</span><span>'+lastTradeHtml(tr)+'</span></div>'+
-   '<div class="rw"><span>Trades</span><span class="mono">'+N0.format(S.stats.bought||0)+' Käufe · '+N0.format(S.stats.sold||0)+' Verkäufe</span></div></div>'+
-   (lines?'<div class="sub" style="border-top:1px solid var(--line);padding-top:8px">'+lines+'</div>':'')+'</div>'}
-function cardLab(L){
-  var st=labStatus(L),nm=labName(L),chips=[];
-  var rb=L.rug_brake;
-  if(rb&&rb.enabled)chips.push('<span class="chip '+(rb.active?'ye':'cy')+'">Rug-Bremse '+(rb.active?'AKTIV':'bereit')+' · '+rb.rugs+'/'+rb.window+' = '+N0.format(rb.rate_pct)+' % (an ab '+N0.format(rb.on_pct)+' %)</span>');
-  if(L.feeflag_block)chips.push('<span class="chip gr">Gebühren-Filter · '+N0.format(L.feeflag_blocked||0)+' blockiert</span>');
-  var b=L.buy_pause;if(b&&b.enabled)chips.push('<span class="chip">Pause '+hh(b.start_h)+'–'+hh(b.end_h)+' Uhr</span>');
-  else if(b)chips.push('<span class="chip">keine Zeitpause</span>');
-  chips.push('<span class="chip">SL '+N0.format(L.stop_loss_pct)+' % · Einsatz '+usd(L.stake_usd)+'</span>');
-  var trs=(L.trades||[]).slice().sort(function(a,b){return String(b.t).localeCompare(String(a.t))});
-  var wr=(L.wins+L.losses)?L.wins/(L.wins+L.losses)*100:null;
-  var pos=(L.open_n>0)?((L.open&&L.open.length)?L.open.map(function(p){return '<span class="mono">'+esc(p.symbol)+' <span class="'+cl(p.pnl_pct)+'">'+pct(p.pnl_pct)+'</span>'+(ok(p.value_usd)?' · '+usd(p.value_usd):'')+'</span>'}).join('<br>'):'<span class="cy mono">'+L.open_n+' offen</span> <span class="mut3">(Details nicht im Feed)</span>'):'<span class="mut3">keine</span>';
-  return '<div class="card '+st.c+'"><div class="ch"><div class="cn">'+esc(nm.n)+'<small>'+esc(nm.s)+' · seit '+dt(L.started_at).slice(0,6)+'</small></div>'+pill(st)+'</div>'+
-   '<div class="bal"><div class="b">'+usd(L.balance)+'</div><div class="p '+cl(L.pnl_pct)+'">'+pct(L.pnl_pct)+'<small>'+susd(L.pnl_usd)+' ggü. '+usd(L.start_balance)+'</small></div></div>'+
-   barsHtml(trs)+
-   '<div class="chips">'+chips.join('')+'</div>'+
-   '<div class="rows"><div class="rw"><span>Offene Position</span><span>'+pos+'</span></div>'+
-   '<div class="rw"><span>Letzter Trade</span><span>'+lastTradeHtml(trs[0])+'</span></div>'+
-   '<div class="rw"><span>Bilanz</span><span class="mono">'+N0.format(L.closed)+' Trades · <span class="up">'+N0.format(L.wins)+' +</span> / <span class="down">'+N0.format(L.losses)+' −</span> · '+(wr==null?'–':N0.format(wr)+' %')+'</span></div>'+
-   '<div class="rw"><span>Rugs</span><span class="mono '+(L.rugs?'down':'')+'">'+N0.format(L.rugs||0)+(L.closed?' ('+N0.format((L.rugs||0)/L.closed*100)+' %)':'')+'</span></div></div></div>'}
 
 function renderHero(){
   var labs=(S.labs||[]).filter(function(l){return !l.disabled});
@@ -626,30 +701,6 @@ function renderAus(){var L=S.labs||[],rows=[];
   var sv=(S.observers||{}).survivor;if(sv)rows.push(row('Survivor-Beobachter','gestoppt · '+N0.format(sv.trades||0)+' von '+N0.format(sv.target_trades||0)+' Trades · '+N0.format(sv.win_rate||0)+' % im Plus',sv.equity,sv.pnl_pct));
   var E=S.evo;if(E&&E.paused)rows.push(row('Evolution (alt)','pausiert · '+N0.format(E.alive||0)+' Bots am Leben, '+N0.format(E.deaths||0)+' gestorben',E.total_equity,null));
   $('aus').innerHTML='<div class="ph">Aus <span class="n">pausiert oder dauerhaft abgeschaltet</span></div>'+(rows.join('')||'<div class="sub">nichts</div>')}
-
-function tlCard(T){
-  var bal=ok(T.balance)?+T.balance:null, start=ok(T.start_balance)?+T.start_balance:200;
-  var chg=ok(T.change_usd)?+T.change_usd:(bal==null?null:bal-start);
-  var chgp=chg==null||!start?null:chg/start*100;
-  var wr=ok(T.win_rate)?N1.format(+T.win_rate)+' %':'–';
-  var op=Array.isArray(T.open)?T.open:[];
-  return '<article class="tl-card" data-testlab="'+esc(T.id)+'"><div class="tl-top"><h3>'+esc(T.name||('Lab '+T.id))+'</h3><span class="tl-badge">TEST-LAB · SPIELGELD</span></div>'+
-    '<p class="tl-rule">'+esc(T.rule||T.label||'')+'</p>'+
-    '<div class="tl-bal">'+usd(bal)+'</div>'+
-    '<div class="tl-chg '+cl(chg)+'">'+susd(chg)+' · '+pct(chgp,2)+' seit Start mit '+usd(start)+'</div>'+
-    '<div class="tl-k"><div>Trades<b>'+N0.format(+T.trades||0)+'</b></div><div>Trefferquote<b>'+wr+'</b></div><div>Rugs<b>'+N0.format(+T.rugs||0)+'</b></div><div>Offen<b>'+N0.format(+T.open_n||0)+'</b></div></div>'+
-    '<div class="tl-open">'+(T.disabled?'Abgeschaltet. ':'')+(op.length?'Offene Positionen: '+op.map(esc).join(', '):'Keine offenen Positionen.')+(T.rug_brake&&T.rug_brake.active?' · Rug-Bremse aktiv':'')+'</div></article>';
-}
-function renderTestLabs(){
-  var box=$('test-labs');if(!box)return;
-  var L=S&&Array.isArray(S.test_labs)?S.test_labs:[];
-  var h='<div class="tl-head"><h2 id="test-labs-title">Test-Labs</h2><span class="tl-badge">NICHT IN SUMMEN</span></div>'+
-    '<p class="tl-intro">Lab 6, Lab 7, Lab 7r (Zufalls-Lab) und Lab 4e (Abend-Test) sind eigene Test-Labs mit je $200 Startguthaben. Sie zählen nicht zur gemeinsamen Rug-Bremse und sind in keiner Summe von Haupt-Bot, Labs 1–5 oder Schattenbetrieb enthalten.</p>';
-  if(!S)h+='<div class="empty">Daten werden geladen …</div>';
-  else if(!L.length)h+='<div class="empty">Für die Test-Labs liegen noch keine Daten vor.</div>';
-  else h+='<div class="tl-grid">'+L.filter(function(T){return T&&typeof T==='object'}).map(tlCard).join('')+'</div>';
-  if(box._tlHtml!==h){box.innerHTML=h;box._tlHtml=h}
-}
 
 function renderBar(){
   var pa=S&&S.published_at,age=pa?ageMin(pa):Infinity;
@@ -784,7 +835,7 @@ function renderShadow(){
   box.outerHTML=shadowCard(false).replace('class="panel shd"','id="shadow" class="panel shd"')}
 
 function render(){if(!S){renderBar();return}
-  try{renderBar();renderHero();renderCards();renderLog();renderObs();renderOthers();renderCosts();renderAus();renderShadow();renderTestLabs();try{renderLiveTest()}catch(e){console.error(e)};try{renderCrawler()}catch(e){console.error(e)}if(currentView==='cockpit')renderCockpit()}catch(e){console.error(e);$('banner').innerHTML='<div class="banner warn">Anzeigefehler: '+esc(e.message)+'</div>'}}
+  try{renderBar();renderHero();renderCards();renderLog();renderObs();renderOthers();renderCosts();renderAus();renderShadow();renderTestLabs();try{renderGlance()}catch(e){console.error(e)};dkRestore();try{renderLiveTest()}catch(e){console.error(e)};try{renderCrawler()}catch(e){console.error(e)}if(currentView==='cockpit')renderCockpit()}catch(e){console.error(e);$('banner').innerHTML='<div class="banner warn">Anzeigefehler: '+esc(e.message)+'</div>'}}
 async function load(){try{var r=await fetch(GIST+'?t='+Date.now(),{cache:'no-store'});var d=await r.json();if(d&&d.stats){S=d;lastOk=Date.now();failed=false;render();return}failed=true}catch(e){failed=true}renderBar()}
 
 var currentView='overview',cockpitCurve='all',cockpitLogFilter='all';
@@ -1119,6 +1170,132 @@ function renderCockpit(){
   box.innerHTML=p1+'<div class="ck-grid2">'+p2+p3+'</div><div class="ck-grid2b">'+p4+p5+'</div>'+p6+shadowCard(true)}
 
 initView();
+
+/* ===== Redesign 01.01.2027: Auf einen Blick, kompakte Karten, Details merken ===== */
+var DK_OPEN={};
+document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.getAttribute){var k=t.getAttribute('data-dk');if(k)DK_OPEN[k]=!!t.open}},true);
+function dkRestore(){var ds=document.querySelectorAll('details[data-dk]');for(var i=0;i<ds.length;i++){var k=ds[i].getAttribute('data-dk');if(DK_OPEN[k]&&!ds[i].open)ds[i].open=true}}
+function dkDetails(key,label,inner){return '<details class="dx" data-dk="'+key+'"><summary>'+label+'</summary><div class="dx-b">'+inner+'</div></details>'}
+function mcCell(l,v){return '<div><small>'+l+'</small><b>'+v+'</b></div>'}
+
+function cardMain(){
+  var st=mainStatus(),ps=Object.keys(S.positions||{}).map(function(k){return S.positions[k]});
+  var chips=[],b=S.buy_pause,X=S.x_check;
+  if(b&&b.enabled)chips.push('<span class="chip '+(b.active?'cy':'')+'">Kaufpause '+hh(b.start_h)+'–'+hh(b.end_h)+' Uhr'+(b.active?' · aktiv':'')+'</span>');
+  var labKombi=!!(S.rules&&S.rules.strategy_mode==='lab_kombi');
+  if(X&&X.enabled&&!labKombi){var xa=ageMin(X.updated_at);var stale=xa>(X.data_max_age_min||60);chips.push('<span class="chip '+(stale?'ye':'gr')+'">X-Daten '+(stale?'veraltet · keine Käufe':'frisch')+'</span>')}
+  var posHtml=ps.length?ps.map(function(p){return '<span class="mono">'+esc(p.symbol)+' <span class="'+cl(p.pnl_pct)+'">'+pct(p.pnl_pct)+'</span> · '+usd(p.value_usd)+'</span>'}).join('<br>'):'<span class="mut3">keine</span>';
+  var tr=(S.trades||[])[0];
+  var ag=S.bots||{};var lines=['scout','analyst','executor','risk'].filter(function(k){return ag[k]&&ag[k].last}).map(function(k){return '<div><span class="mut3">'+k+'</span> '+esc(ag[k].last)+'</div>'}).join('');
+  var w=S.wins||0,lo=S.losses||0,wr=(w+lo)?w/(w+lo)*100:null;
+  var det=(chips.length?'<div class="chips">'+chips.join('')+'</div>':'')+
+   '<div class="rows"><div class="rw"><span>Offene Position</span><span>'+posHtml+'</span></div>'+
+   '<div class="rw"><span>Letzter Trade</span><span>'+lastTradeHtml(tr)+'</span></div>'+
+   '<div class="rw"><span>Trades</span><span class="mono">'+N0.format(S.stats.bought||0)+' Käufe · '+N0.format(S.stats.sold||0)+' Verkäufe</span></div>'+
+   '<div class="rw"><span>Bilanz</span><span class="mono">'+N0.format(S.closed||0)+' zu · <span class="up">'+N0.format(w)+' +</span> / <span class="down">'+N0.format(lo)+' −</span></span></div></div>'+
+   (lines?'<div class="sub" style="border-top:1px solid var(--line);padding-top:8px">'+lines+'</div>':'');
+  return '<div class="card '+st.c+'"><div class="ch"><div class="cn">Haupt-Bot<small>Start '+usd(S.start_balance)+'</small></div>'+pill(st)+'</div>'+
+   '<div class="bal"><div class="b">'+usd(S.equity)+'</div><div class="p '+cl(S.pnl_pct)+'">'+pct(S.pnl_pct)+'<small>'+susd(S.pnl_usd)+' ggü. Start</small></div></div>'+
+   '<div class="mc">'+mcCell('Trades',N0.format(S.closed||0))+mcCell('Trefferquote',wr==null?'–':N0.format(wr)+' %')+mcCell('Offen',N0.format(ps.length))+'</div>'+
+   dkDetails('card-main','Details',det)+'</div>'}
+function cardLab(L){
+  var st=labStatus(L),nm=labName(L),chips=[];
+  var rb=L.rug_brake;
+  if(rb&&rb.enabled)chips.push('<span class="chip '+(rb.active?'ye':'cy')+'">Rug-Bremse '+(rb.active?'AKTIV':'bereit')+' · '+rb.rugs+'/'+rb.window+' = '+N0.format(rb.rate_pct)+' % (an ab '+N0.format(rb.on_pct)+' %)</span>');
+  if(L.feeflag_block)chips.push('<span class="chip gr">Gebühren-Filter · '+N0.format(L.feeflag_blocked||0)+' blockiert</span>');
+  var b=L.buy_pause;if(b&&b.enabled)chips.push('<span class="chip">Pause '+hh(b.start_h)+'–'+hh(b.end_h)+' Uhr</span>');
+  else if(b)chips.push('<span class="chip">keine Zeitpause</span>');
+  chips.push('<span class="chip">SL '+N0.format(L.stop_loss_pct)+' % · Einsatz '+usd(L.stake_usd)+'</span>');
+  var trs=(L.trades||[]).slice().sort(function(a,b){return String(b.t).localeCompare(String(a.t))});
+  var wr=(L.wins+L.losses)?L.wins/(L.wins+L.losses)*100:null;
+  var pos=(L.open_n>0)?((L.open&&L.open.length)?L.open.map(function(p){return '<span class="mono">'+esc(p.symbol)+' <span class="'+cl(p.pnl_pct)+'">'+pct(p.pnl_pct)+'</span>'+(ok(p.value_usd)?' · '+usd(p.value_usd):'')+'</span>'}).join('<br>'):'<span class="cy mono">'+L.open_n+' offen</span> <span class="mut3">(Details nicht im Feed)</span>'):'<span class="mut3">keine</span>';
+  var det=barsHtml(trs)+
+   '<div class="chips">'+chips.join('')+'</div>'+
+   '<div class="rows"><div class="rw"><span>Offene Position</span><span>'+pos+'</span></div>'+
+   '<div class="rw"><span>Letzter Trade</span><span>'+lastTradeHtml(trs[0])+'</span></div>'+
+   '<div class="rw"><span>Bilanz</span><span class="mono">'+N0.format(L.closed)+' Trades · <span class="up">'+N0.format(L.wins)+' +</span> / <span class="down">'+N0.format(L.losses)+' −</span> · '+(wr==null?'–':N0.format(wr)+' %')+'</span></div>'+
+   '<div class="rw"><span>Rugs</span><span class="mono '+(L.rugs?'down':'')+'">'+N0.format(L.rugs||0)+(L.closed?' ('+N0.format((L.rugs||0)/L.closed*100)+' %)':'')+'</span></div></div>';
+  return '<div class="card '+st.c+'"><div class="ch"><div class="cn">'+esc(nm.n)+'<small>'+esc(nm.s)+' · seit '+dt(L.started_at).slice(0,6)+'</small></div>'+pill(st)+'</div>'+
+   '<div class="bal"><div class="b">'+usd(L.balance)+'</div><div class="p '+cl(L.pnl_pct)+'">'+pct(L.pnl_pct)+'<small>'+susd(L.pnl_usd)+' ggü. '+usd(L.start_balance)+'</small></div></div>'+
+   '<div class="mc">'+mcCell('Trades',N0.format(L.closed||0))+mcCell('Trefferquote',wr==null?'–':N0.format(wr)+' %')+mcCell('Offen',N0.format(L.open_n||0))+'</div>'+
+   dkDetails('card-lab-'+esc(L.id),'Details',det)+'</div>'}
+
+function tlCard(T){
+  var bal=ok(T.balance)?+T.balance:null, start=ok(T.start_balance)?+T.start_balance:200;
+  var chg=ok(T.change_usd)?+T.change_usd:(bal==null?null:bal-start);
+  var chgp=chg==null||!start?null:chg/start*100;
+  var wr=ok(T.win_rate)?N1.format(+T.win_rate)+' %':'–';
+  var op=Array.isArray(T.open)?T.open:[];
+  return '<article class="tlc-row" data-testlab="'+esc(T.id)+'"><div class="tlc-top"><b>'+esc(T.name||('Lab '+T.id))+'</b><span class="tlc-bal">'+usd(bal)+'</span></div>'+
+    '<div class="tlc-chg '+cl(chg)+'">'+susd(chg)+' · '+pct(chgp,2)+'</div>'+
+    '<div class="tlc-m"><div><small>Trades</small><b>'+N0.format(+T.trades||0)+'</b></div><div><small>Trefferquote</small><b>'+wr+'</b></div><div><small>Rugs</small><b>'+N0.format(+T.rugs||0)+'</b></div><div><small>Offen</small><b>'+N0.format(+T.open_n||0)+'</b></div></div>'+
+    dkDetails('tl-'+esc(T.id),'Regel &amp; Details','<p class="tl-rule" style="margin:0">'+esc(T.rule||T.label||'')+'</p>'+
+    '<div class="tl-chg mut3" style="margin:0">seit Start mit '+usd(start)+' · '+susd(chg)+' · '+pct(chgp,2)+'</div>'+
+    '<div class="tl-open" style="margin:0">'+(T.disabled?'Abgeschaltet. ':'')+(op.length?'Offene Positionen: '+op.map(esc).join(', '):'Keine offenen Positionen.')+(T.rug_brake&&T.rug_brake.active?' · Rug-Bremse aktiv':'')+'</div>')+
+    '</article>';
+}
+function renderTestLabs(){
+  var box=$('test-labs');if(!box)return;
+  var L=S&&Array.isArray(S.test_labs)?S.test_labs:[];
+  var h='<div class="tl-head"><h2 id="test-labs-title">Test-Labs</h2><span class="tl-badge">NICHT IN SUMMEN</span></div>'+
+    '<p class="tl-intro">Lab 6, Lab 7, Lab 7r (Zufalls-Lab) und Lab 4e (Abend-Test) sind eigene Test-Labs mit je $200 Startguthaben. Sie zählen nicht zur gemeinsamen Rug-Bremse und sind in keiner Summe von Haupt-Bot, Labs 1–5 oder Schattenbetrieb enthalten.</p>';
+  if(!S)h+='<div class="empty">Daten werden geladen …</div>';
+  else if(!L.length)h+='<div class="empty">Für die Test-Labs liegen noch keine Daten vor.</div>';
+  else h+='<div class="tlc">'+L.filter(function(T){return T&&typeof T==='object'}).map(tlCard).join('')+'</div>';
+  if(box._tlHtml!==h){box.innerHTML=h;box._tlHtml=h;dkRestore()}
+}
+
+var N4=nfm(4);
+function glTile(href,cls,k,v,vcls,s){
+  return '<a class="gl-t '+cls+'" href="'+href+'"><div class="k">'+k+'</div><div class="v '+(vcls||'')+'">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</a>'}
+function renderGlance(){
+  var box=$('glance');if(!box)return;
+  if(!S){return}
+  var labs=(S.labs||[]).filter(function(l){return !l.disabled});
+  var tot=+S.equity||0,start=+S.start_balance||0;
+  labs.forEach(function(l){tot+=+l.balance||0;start+=+l.start_balance||0});
+  var pnl=tot-start,rend=start?pnl/start*100:null;
+  var names=labs.map(function(l){return labName(l).n.replace('Lab ','')}).join('·');
+  var pa=S.published_at,age=pa?ageMin(pa):Infinity,stale=age>5||failed;
+  var upd=pa?hm(pa):'–';
+  // Echtgeld
+  var T=S.live_test,lt,ltc='',lts='',ltcls='';
+  if(!T||T.available===false){lt='KEINE DATEN';ltcls='mut';lts=T&&T.reason?esc(T.reason):'noch keine Daten vom Server'}
+  else{
+    var st=String(T.status||'nicht scharf').toLowerCase();
+    lt=st==='scharf'?'SCHARF · LIVE':(st==='gestoppt'?'GESTOPPT':'NICHT SCHARF');
+    ltcls=st==='scharf'?'up':(st==='gestoppt'?'down':'ye');ltc=st==='scharf'?'armed':(st==='gestoppt'?'stopped':'');
+    var rp=ok(T.realized_pnl_usd)?+T.realized_pnl_usd:0;
+    lts=(ok(T.wallet_sol)?(+T.wallet_sol).toFixed(4):'–')+' SOL · '+usd(ok(T.wallet_usd)?+T.wallet_usd:null)+'<br><span class="'+cl(rp)+'">P&amp;L '+susd(rp)+'</span> · '+N0.format(T.open_n||0)+' offen / '+N0.format(T.closed_n||0)+' zu';
+  }
+  // Rug-Bremse (gemeinsam)
+  var rb=(S.buy_pause&&S.buy_pause.rug_brake)||null;
+  if(!rb){for(var i=0;i<labs.length;i++){if(labs[i].rug_brake&&labs[i].rug_brake.enabled){rb=labs[i].rug_brake;break}}}
+  var rv,rvc,rs;
+  if(rb&&rb.enabled!==false){rv=rb.active?'AKTIV':'frei';rvc=rb.active?'ye':'up';
+    rs=(ok(rb.rate_pct)?N0.format(rb.rate_pct)+' %':'–')+' ('+(ok(rb.rugs)?N0.format(rb.rugs):'–')+'/'+(ok(rb.window)?N0.format(rb.window):'–')+')'+(ok(rb.on_pct)?' · an ab '+N0.format(rb.on_pct)+' %':'')}
+  else{rv='aus';rvc='mut';rs='nicht aktiviert'}
+  // Kaufpause
+  var bp=S.buy_pause,pv,pvc,ps=[];
+  if(bp&&bp.enabled){pv=bp.active?'AKTIV':'keine';pvc=bp.active?'cy':'up';ps.push('Haupt-Bot '+hh(bp.start_h)+'–'+hh(bp.end_h)+' Uhr')}
+  else{pv='aus';pvc='mut'}
+  labs.forEach(function(l){var b=l.buy_pause;if(b&&b.enabled&&b.active)ps.push(esc(labName(l).n)+' Pause')});
+  if(bp&&bp.enabled&&bp.active===false&&ps.length){pv='teilweise';pvc='cy'}
+  var h='<div class="gl-top"><div style="min-width:0"><div class="gl-l">Auf einen Blick · Spielgeld</div>'+
+    '<div class="gl-eq">'+usd(tot)+'</div>'+
+    '<div class="gl-pnl '+cl(pnl)+'">'+susd(pnl)+' · '+pct(rend)+' <span class="mut3" style="white-space:nowrap">ggü. '+usd(start)+' Start</span></div>'+
+    '<div class="gl-l" style="margin-top:3px;letter-spacing:.04em;text-transform:none;font-weight:500">Haupt-Bot + Labs '+esc(names)+'</div></div>'+
+    '<div class="gl-upd'+(stale?' stale':'')+'"><b>'+esc(upd)+'</b>'+(pa?esc(tzn(new Date(pa))):'')+'<br>'+(stale?'veraltet':'aktuell')+'</div></div>'+
+    '<div class="gl-grid">'+
+    glTile('#sec-live',ltc,'Echtgeld-Test',lt,ltcls,lts)+
+    glTile('#sec-bots','','Rug-Bremse',rv,rvc,rs)+
+    glTile('#sec-bots','','Kaufpause',pv,pvc,ps.join(' · ')||'–')+
+    glTile('#sec-shadow','','Schattenbetrieb',usd(S.live_shadow&&ok(S.live_shadow.equity_usd)?+S.live_shadow.equity_usd:null),(S.live_shadow&&ok(S.live_shadow.pnl_usd))?cl(+S.live_shadow.pnl_usd):'',(S.live_shadow&&ok(S.live_shadow.pnl_usd))?'<span class="'+cl(+S.live_shadow.pnl_usd)+'">'+susd(+S.live_shadow.pnl_usd)+' · '+pct(S.live_shadow.pnl_pct)+'</span>':'nur Simulation')+
+    '</div>'+
+    (stale?'<div class="gl-warn">Veraltet: Daten '+(isFinite(age)?'seit '+ago(pa).replace('vor ','')+' ':'')+'nicht aktualisiert'+(failed?' (Abruf fehlgeschlagen)':'')+'. Angezeigt wird der letzte bekannte Stand.</div>':'');
+  if(box._glHtml!==h){box.innerHTML=h;box._glHtml=h}
+}
+
 load();setInterval(load,30000);setInterval(render,15000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
 </script>
